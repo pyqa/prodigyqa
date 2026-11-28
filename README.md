@@ -34,6 +34,11 @@ problem. Nothing else to configure.
   pins the server's tool contract, checks it against the MCP spec, runs your
   scenarios, measures latency and scans everything the model reads for hidden
   instructions (tool poisoning).
+- **APIs from their spec.** `prodigyqa check --api
+  http://localhost:8000/openapi.json` sends generated requests to every
+  operation and reports server errors, broken auth, slow responses and
+  answers that break the spec, each with a `curl` line to reproduce it. Only
+  safe methods are sent unless you allow more.
 - **A pytest plugin, not a new runner.** Install it and every test outcome
   lands in the same report. Add `--qa-nfr` and every page your tests open is
   checked too.

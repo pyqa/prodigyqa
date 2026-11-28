@@ -1,0 +1,5 @@
+# Fuzz the shop API in this folder: cd examples/api && prodigyqa check
+[api]
+app = "shop_api:app"        # or leave this out and give specs as URLs
+specs = ["/openapi.json"]   # with app, a path on the app
+examples = 20

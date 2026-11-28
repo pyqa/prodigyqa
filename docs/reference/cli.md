@@ -3,7 +3,7 @@
 ## `prodigyqa check`
 
 ```text
-prodigyqa check [URL ...] [--tests PATH] [--mcp TARGET] [--update-contract]
+prodigyqa check [URL ...] [--tests PATH] [--mcp TARGET] [--api SPEC] [--update-contract]
                 [--profile {default,release}] [--report DIR]
                 [--browser {chromium,firefox,webkit}] [--json]
 ```
@@ -21,6 +21,11 @@ servers from `[tool.prodigyqa.mcp] servers` in
 a command (stdio) and is repeatable; see [Testing MCP servers](../guide/mcp.md).
 A server that can't be reached is one `errored` check named `mcp-server`, with
 what the server wrote to stderr.
+
+`--api` takes an OpenAPI or GraphQL spec, as a URL or a file, and is
+repeatable; with none, the specs come from `[tool.prodigyqa.api] specs`. It
+needs `prodigyqa[api]`; see [Fuzzing APIs](../guide/api.md). A spec that won't
+load, or a run that tested nothing, is one `errored` check named `api-fuzz`.
 
 ## `prodigyqa mcp`
 

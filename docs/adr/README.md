@@ -19,6 +19,7 @@ they change it.
 | [0011](0011-mcp-server-testing.md) | Test MCP servers with five gates from one connection | Accepted |
 | [0012](0012-executor-interface.md) | Run jobs through an executor interface, local first | Accepted |
 | [0013](0013-prodigyqa-mcp-server.md) | Serve prodigyqa to coding agents over MCP | Accepted |
+| [0014](0014-api-fuzzing.md) | Fuzz APIs from their spec with Schemathesis, safe methods first | Accepted |
 
 ## Writing a new record
 

@@ -15,6 +15,12 @@ All notable changes are recorded here. The format follows
   `mcp_server` fixture, `--qa-mcp` and `[tool.prodigyqa.mcp]`. Needs the new
   `mcp` extra (ADR 0011). Server commands split like the platform's shell,
   so quoted Windows paths work.
+- API fuzzing: `prodigyqa check --api SPEC`, `--qa-api` and
+  `[tool.prodigyqa.api]` send generated requests from an OpenAPI or GraphQL
+  spec through Schemathesis and report four checks (server errors, auth,
+  latency, conformance), each finding with a `curl` line. Only safe methods by
+  default, `${NAME}` credentials kept off the command line, and in-process
+  WSGI or ASGI apps. Needs the new `api` extra (ADR 0014).
 - `prodigyqa mcp`: prodigyqa as an MCP server for coding agents, with
   `run_tests`, `check`, `list_failures` and `get_failure` (ADR 0013).
 - An executor interface (start, run, collect, stop) with a local executor that

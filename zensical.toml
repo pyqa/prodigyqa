@@ -17,6 +17,7 @@ nav = [
     { "The NFR check" = "guide/nfr-check.md" },
     { "Browser tests" = "guide/browser.md" },
     { "MCP servers" = "guide/mcp.md" },
+    { "APIs" = "guide/api.md" },
     { "Coding agents" = "guide/agents.md" },
     { "Locator files" = "guide/locators.md" },
     { "Reports" = "guide/reports.md" },
@@ -41,6 +42,7 @@ nav = [
     { "0011 MCP server testing" = "adr/0011-mcp-server-testing.md" },
     { "0012 Executor interface" = "adr/0012-executor-interface.md" },
     { "0013 prodigyqa MCP server" = "adr/0013-prodigyqa-mcp-server.md" },
+    { "0014 API fuzzing" = "adr/0014-api-fuzzing.md" },
   ] },
 ]
 

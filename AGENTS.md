@@ -29,6 +29,12 @@ that use prodigyqa to test someone else's project. Humans: see
   break. Put tool expectations in `mcp-scenarios.toml`, and test tools in
   pytest with the `mcp_server` fixture (`call = mcp_server.call("tool",
   arg=1)`; check `call.ok` and `call.structured`).
+- APIs: `prodigyqa check --api <spec URL or file> --json` (needs
+  `prodigyqa[api]`), or `specs` in `[tool.prodigyqa.api]`. Each finding's
+  `hint` is a `curl` line that reproduces it; fix the API or the spec, never
+  add the code to `ignore` to make a run pass unless the person asked. Write
+  credentials as `${NAME}` in `headers`, never as values. Don't set
+  `methods = ["*"]` against an environment you can't reset.
 - If the `prodigyqa` MCP server is connected (`prodigyqa mcp`), use its
   `run_tests` after each change and `get_failure` to read why a check failed,
   instead of parsing terminal output. Call `check` before you say you're done.
@@ -61,6 +67,9 @@ All of these must pass before you commit. Coverage floor is 90%.
   `probe.py` (one connection), `checks.py` (the five pure gates),
   `scenarios.py`, `run.py`, and `server.py` (`prodigyqa mcp`, the four tools
   for coding agents).
+- `src/prodigyqa/api/`: `checks.py` (Schemathesis's JSON and JUnit reports
+  to four pure checks) and `run.py` (builds the command and runs it).
+  `tests/apis/shop.py` is a small API with known bugs for its tests.
 - `src/prodigyqa/executor.py`: the `Executor` contract (start, run, collect,
   stop) and `LocalExecutor`, which runs a job in a new process.
 - `src/prodigyqa/report/`: HTML, JSON and JUnit output.
@@ -79,6 +88,9 @@ All of these must pass before you commit. Coverage floor is 90%.
 - Tools of `prodigyqa mcp` take model input: no shell, test paths stay inside
   the project, nothing starting with `-` is a path, and every run has a time
   limit. Keep each tool either read-only or not, never both.
+- API fuzzing sends only safe methods unless the config allows more, and never
+  passes a header value on the command line: headers go in a temporary
+  `schemathesis.toml` with `${NAME}` kept as written.
 - If a check can't measure something, return `Status.SKIPPED` with the reason.
 - Never put secrets in evidence or reports: no cookie values, query strings,
   `Authorization` or `Set-Cookie` headers, or page HTML.
