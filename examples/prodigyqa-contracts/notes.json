@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "prompts": {},
+  "resources": {
+    "notes://all": {
+      "description": "Every note, one per line.",
+      "mime_type": "text/plain",
+      "name": "all_notes"
+    }
+  },
+  "server": "notes",
+  "tools": {
+    "add_note": {
+      "annotations": {
+        "destructive_hint": false
+      },
+      "description": "Add a note and return how many notes there are now.",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "add_noteArguments",
+        "type": "object"
+      },
+      "output_schema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "add_noteOutput",
+        "type": "object"
+      }
+    },
+    "search_notes": {
+      "annotations": {
+        "read_only_hint": true
+      },
+      "description": "Return the notes that contain the query, ignoring case.",
+      "input_schema": {
+        "properties": {
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "search_notesArguments",
+        "type": "object"
+      },
+      "output_schema": {
+        "properties": {
+          "result": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "search_notesOutput",
+        "type": "object"
+      }
+    }
+  }
+}

@@ -9,9 +9,11 @@ from `site/`, so nothing needs the internet.
 | [`ui/`](ui/) | Browser tests with readable locators | `prodigyqa[ui]` |
 | [`locators/`](locators/) | Named locators from a file: `ui["login.email"]` | `prodigyqa[ui]` |
 | [`nfr/`](nfr/) | Every NFR in one command: `prodigyqa check` | `prodigyqa[ui]` |
+| [`mcp/`](mcp/) | Test an MCP server: five gates and the `mcp_server` fixture | `prodigyqa[mcp]` |
 
 ```bash
 pip install 'prodigyqa[ui]' && playwright install chromium
 pytest examples --qa-report=prodigyqa-report
 prodigyqa check --tests examples/ui
+prodigyqa check --tests examples/mcp   # MCP tests plus the five gates
 ```
