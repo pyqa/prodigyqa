@@ -6,6 +6,11 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-28
+
+A rewrite as a pytest plugin on Playwright. See the
+[migration guide](docs/migration.md) if you use 1.x.
+
 ### Added
 
 - The project is now licensed under the Apache License 2.0.
@@ -52,6 +57,9 @@ All notable changes are recorded here. The format follows
   published by a GitHub Pages workflow, with `/llms.txt` for agents.
 - `[tool.prodigyqa]` configuration with overridable thresholds.
 
+- Releases publish from a version tag through PyPI Trusted Publishing, with
+  signed attestations, after a maintainer approves; see CONTRIBUTING.md.
+
 ### Changed
 
 - **Breaking:** 2.0 is a rewrite. Tests are plain pytest functions instead of
@@ -64,3 +72,6 @@ All notable changes are recorded here. The format follows
 
 - Selenium wrappers, the captcha reader and the 1.x modules. A test file that
   fails to import now fails the run instead of erroring at collection (#12).
+
+[Unreleased]: https://github.com/pyqa/prodigyqa/compare/2.0.0...HEAD
+[2.0.0]: https://github.com/pyqa/prodigyqa/compare/1.2.0...2.0.0

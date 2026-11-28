@@ -22,4 +22,4 @@ It also tests MCP servers: `prodigyqa check --mcp "uv run python server.py"` (ne
 - [Reports](https://pyqa.github.io/prodigyqa/guide/reports/): the HTML, JSON and JUnit outputs and the verdict rules
 - [Migrating from 1.x](https://pyqa.github.io/prodigyqa/migration/)
 - [Architecture decisions](https://pyqa.github.io/prodigyqa/adr/)
-- [Agent instructions](https://github.com/pyqa/prodigyqa/blob/2.0/AGENTS.md)
+- [Agent instructions](https://github.com/pyqa/prodigyqa/blob/master/AGENTS.md)

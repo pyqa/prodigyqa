@@ -1,6 +1,6 @@
 [project]
 name = "prodigyqa"
-version = "2.0.0a1"
+version = "2.0.0"
 description = "One pytest run, one verdict: UI tests plus every non-functional check (accessibility, performance, security, reliability) in a single report."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,7 +19,7 @@ keywords = [
     "quality-gate",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Framework :: Pytest",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
@@ -68,7 +68,7 @@ Homepage = "https://pyqa.github.io/prodigyqa/"
 Documentation = "https://pyqa.github.io/prodigyqa/"
 Source = "https://github.com/pyqa/prodigyqa"
 Issues = "https://github.com/pyqa/prodigyqa/issues"
-Changelog = "https://github.com/pyqa/prodigyqa/blob/2.0/CHANGELOG.md"
+Changelog = "https://github.com/pyqa/prodigyqa/blob/master/CHANGELOG.md"
 
 [dependency-groups]
 dev = [

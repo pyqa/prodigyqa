@@ -19,4 +19,3 @@ for CI. Add `--tests tests/` and every page your tests open is checked too.
 - Using a coding agent? Point it at [llms.txt](llms.txt) and the repository's
   `AGENTS.md`.
 
-prodigyqa 2.0 is in alpha.

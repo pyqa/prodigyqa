@@ -21,7 +21,7 @@ report: prodigyqa-report/report.html
 The report opens on what needs your attention, with a fix next to every
 problem. Nothing else to configure.
 
-> 2.0 is in alpha on the `2.0` branch. Coming from 1.x? See the
+> Coming from 1.x? 2.0 is a rewrite; see the
 > [migration guide](docs/migration.md).
 
 ## What it does
