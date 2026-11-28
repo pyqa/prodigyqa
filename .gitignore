@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# prodigyqa output
+prodigyqa-report/
+test-results/
+
+# Docs build
+site/
+
+# Never commit saved browser sessions: they hold live cookies
+*.storage-state.json
+.auth/
