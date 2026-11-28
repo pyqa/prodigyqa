@@ -5,6 +5,7 @@
     prodigyqa check https://staging.example.com/        # check a page
     prodigyqa check --tests tests/                      # run tests, check pages they open
     prodigyqa check https://example.com --tests tests/  # both, one report
+    prodigyqa check --mcp "uv run python server.py"     # test an MCP server
 
 Exit codes: 0 passed (or passed with warnings), 1 failed, 2 usage or setup
 problem, 3 internal error. ``--json`` prints the results for scripts and agents.
@@ -57,6 +58,17 @@ def _parser() -> argparse.ArgumentParser:
         help="Run these tests too, checking every page the ui fixture opens. Repeatable.",
     )
     check.add_argument(
+        "--mcp",
+        action="append",
+        metavar="TARGET",
+        help="Test an MCP server: a URL (Streamable HTTP) or a command (stdio). Repeatable.",
+    )
+    check.add_argument(
+        "--update-contract",
+        action="store_true",
+        help="Approve the MCP servers' current tools, schemas and descriptions as the contract.",
+    )
+    check.add_argument(
         "--profile", choices=("default", "release"), help="'release' fails on warnings."
     )
     check.add_argument("--report", metavar="DIR", help="Where to write the report.")
@@ -79,13 +91,21 @@ class _AddChecks:
         self.run.add(*self.checks)
 
 
-def _run_tests(paths: list[str], checks: list[CheckResult], profile: str, quiet: bool) -> Run:
+def _run_tests(
+    paths: list[str],
+    checks: list[CheckResult],
+    profile: str,
+    quiet: bool,
+    extra: Sequence[str] = (),
+) -> Run:
     import pytest
 
     bridge = _AddChecks(checks)
     # With --json, stdout carries only the JSON, so pytest's own output goes to stderr.
     with contextlib.redirect_stdout(sys.stderr) if quiet else contextlib.nullcontext():
-        code = pytest.main([*paths, "--qa-nfr", f"--qa-profile={profile}"], plugins=[bridge])
+        code = pytest.main(
+            [*paths, "--qa-nfr", f"--qa-profile={profile}", *extra], plugins=[bridge]
+        )
     if code == pytest.ExitCode.USAGE_ERROR:
         raise ConfigError("pytest could not start with those test paths; see its output above.")
     # INTERRUPTED includes collection errors, which the plugin records as errored checks.
@@ -112,9 +132,11 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     report = args.report or config.report
     urls = list(args.urls or config.urls)
     tests = list(args.tests or [])
-    if not urls and not tests:
+    servers = list(args.mcp or config.mcp.servers)
+    if not urls and not tests and not servers:
         err.write(
-            "Nothing to check. Give a URL, --tests PATH, or set urls in [tool.prodigyqa].\n"
+            "Nothing to check. Give a URL, --tests PATH or --mcp TARGET, "
+            "or set urls in [tool.prodigyqa].\n"
             "Example: prodigyqa check https://example.com\n"
         )
         return EXIT_USAGE
@@ -124,12 +146,23 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         from prodigyqa.nfr.browse import check_urls
 
         checks = check_urls(urls, config.thresholds, browser=args.browser)
+    if servers and not tests:
+        from prodigyqa.mcp.run import check_targets
+
+        # Servers listed in the config run from the config file's directory.
+        cwd = None if args.mcp else config.base
+        checks.extend(check_targets(servers, config, update_contract=args.update_contract, cwd=cwd))
 
     if tests:
-        run = _run_tests(tests, checks, profile, quiet=args.json)
+        # The plugin checks the servers, so the mcp_server fixture in the tests uses them too.
+        # Servers from the config are picked up by --qa-nfr; only pass the ones typed here.
+        extra = [f"--qa-mcp={server}" for server in args.mcp or []]
+        if args.update_contract:
+            extra.append("--qa-update-contract")
+        run = _run_tests(tests, checks, profile, quiet=args.json, extra=extra)
     else:
-        run = Run(target=" ".join(urls), profile=profile)
-        run.add(*checks, *planned_checks(run.target))
+        run = Run(target=" ".join([*urls, *servers]), profile=profile)
+        run.add(*checks, *(planned_checks(run.target) if urls else []))
         run.finish()
     files = write_report(run, Path(report))
 
@@ -143,11 +176,13 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the ``prodigyqa`` command."""
     args = _parser().parse_args(argv)
+    from prodigyqa.mcp.scenarios import ScenarioError
+    from prodigyqa.mcp.session import MissingDependencyError
     from prodigyqa.nfr.browse import BrowserUnavailableError
 
     try:
         return check(args, sys.stdout, sys.stderr)
-    except (ConfigError, BrowserUnavailableError) as exc:
+    except (ConfigError, BrowserUnavailableError, ScenarioError, MissingDependencyError) as exc:
         sys.stderr.write(f"prodigyqa: {exc}\n")
         return EXIT_USAGE
     except Exception as exc:  # noqa: BLE001 - last resort, with a clear message

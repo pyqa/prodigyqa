@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from prodigyqa.config import ConfigError, load_config
+from prodigyqa.config import Config, ConfigError, load_config
 from prodigyqa.nfr.checks import Thresholds, planned_checks
 from prodigyqa.report import ReportFiles, write_report
 from prodigyqa.results import URGENCY, Category, CheckResult, Evidence, JSONValue, Run, Status
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
     from _pytest.terminal import TerminalReporter
 
+    from prodigyqa.mcp import MCPSession
     from prodigyqa.ui import UI
 
 RUN_KEY = pytest.StashKey[Run]()
@@ -45,6 +46,9 @@ THRESHOLDS_KEY = pytest.StashKey[Thresholds]()
 
 LOCATORS_KEY = pytest.StashKey[Locators]()
 """Named locators from the files listed in ``locators`` in ``[tool.prodigyqa]``."""
+
+CONFIG_KEY = pytest.StashKey[Config]()
+"""The project's prodigyqa settings, loaded once per session."""
 
 _PROPERTY = "prodigyqa"
 _MAX_TRACEBACK = 20_000
@@ -73,7 +77,22 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="Check performance, accessibility, security and reliability on every page "
         "the ui fixture opens.",
     )
+    group.addoption(
+        "--qa-mcp",
+        action="append",
+        metavar="TARGET",
+        default=None,
+        help="Test this MCP server (a URL or a command) with the five MCP gates, and give "
+        "it to the mcp_server fixture. Repeatable.",
+    )
+    group.addoption(
+        "--qa-update-contract",
+        action="store_true",
+        default=False,
+        help="Approve the MCP servers' current tools and schemas as their contract.",
+    )
     parser.addini("qa_report", "Default directory for --qa-report.", default="")
+    parser.addini("qa_mcp", "Default for --qa-mcp, one target per line.", type="linelist")
     parser.addini("qa_profile", "Default for --qa-profile.", default="default")
     parser.addini("qa_nfr", "Default for --qa-nfr.", type="bool", default=False)
 
@@ -81,6 +100,30 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 def _option(config: pytest.Config, name: str) -> str:
     value = config.getoption(f"--qa-{name}")
     return str(value) if value else str(config.getini(f"qa_{name}") or "")
+
+
+def mcp_targets(config: pytest.Config) -> tuple[list[str], Path | None]:
+    """MCP servers for this session, and the directory their commands run in.
+
+    ``--qa-mcp`` wins and runs from the current directory; then ``qa_mcp`` in
+    the ini file, from the rootdir; then ``servers`` in [tool.prodigyqa.mcp],
+    from the config file's directory.
+    """
+    option = config.getoption("--qa-mcp")
+    if option:
+        return list(option), None
+    ini = config.getini("qa_mcp")
+    if ini:
+        return list(ini), config.rootpath
+    settings = config.stash.get(CONFIG_KEY, None)
+    if settings is not None and settings.mcp.servers:
+        return list(settings.mcp.servers), settings.base
+    return [], None
+
+
+def mcp_gated(config: pytest.Config) -> bool:
+    """Whether to run the five MCP gates: --qa-mcp or qa_mcp given, or --qa-nfr on."""
+    return bool(config.getoption("--qa-mcp") or config.getini("qa_mcp") or nfr_enabled(config))
 
 
 def nfr_enabled(config: pytest.Config) -> bool:
@@ -103,6 +146,7 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("filterwarnings", _PLAYWRIGHT_BASE_URL_WARNING)
     try:
         settings = load_config(config.rootpath)
+        config.stash[CONFIG_KEY] = settings
         config.stash[THRESHOLDS_KEY] = settings.thresholds
         if settings.locators:
             base = settings.source.parent if settings.source else config.rootpath
@@ -250,6 +294,7 @@ class _Recorder:
             self.run.add(check)
         if self.pages or nfr_enabled(self.config):
             self.run.add(*planned_checks(self.run.target))
+        self._check_mcp_servers()
         self.run.finish()
         directory = _option(self.config, "report")
         if directory:
@@ -257,6 +302,29 @@ class _Recorder:
             self.config.stash[FILES_KEY] = files
         if exitstatus == pytest.ExitCode.OK and self.run.verdict is Status.FAILED:
             session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+    def _check_mcp_servers(self) -> None:
+        targets, cwd = mcp_targets(self.config)
+        if not targets or not mcp_gated(self.config):
+            return
+        from prodigyqa.mcp.run import check_targets
+        from prodigyqa.mcp.scenarios import ScenarioError
+        from prodigyqa.mcp.session import MissingDependencyError
+
+        settings = self.config.stash.get(CONFIG_KEY, None) or Config()
+        update = bool(self.config.getoption("--qa-update-contract"))
+        try:
+            self.run.add(*check_targets(targets, settings, update_contract=update, cwd=cwd))
+        except (ScenarioError, MissingDependencyError) as exc:
+            self.run.add(
+                CheckResult(
+                    "mcp-server",
+                    Category.RELIABILITY,
+                    Status.ERRORED,
+                    target=" ".join(targets),
+                    message=str(exc),
+                )
+            )
 
     def pytest_terminal_summary(self, terminalreporter: TerminalReporter) -> None:
         """Print one line: the verdict, what needs attention, and where the report is."""
@@ -383,3 +451,42 @@ def ui(request: pytest.FixtureRequest) -> UI:
             node.user_properties.append((_PROPERTY, payload))
 
     return UI(page, on_visit=on_visit, locators=locators)
+
+
+_MCP_INSTALL_HINT = "The mcp_server fixture needs the mcp extra: pip install 'prodigyqa[mcp]'"
+
+
+@pytest.fixture(scope="session")
+def mcp_server(request: pytest.FixtureRequest) -> Iterator[MCPSession]:
+    """A connected, synchronous MCP client for the server under test.
+
+    The server comes from ``--qa-mcp``, the ``qa_mcp`` ini setting, or
+    ``servers`` in ``[tool.prodigyqa.mcp]``; the first one wins. One connection
+    serves the whole session. Testing more than one server? Open the others
+    with :class:`~prodigyqa.mcp.MCPSession` yourself.
+
+    .. code-block:: python
+
+        def test_add(mcp_server):
+            call = mcp_server.call("add", a=2, b=2)
+            assert call.ok and call.structured == {"result": 4}
+    """
+    targets, cwd = mcp_targets(request.config)
+    if not targets:
+        pytest.fail(
+            "The mcp_server fixture has no server. Pass --qa-mcp TARGET, or set servers "
+            "in [tool.prodigyqa.mcp].",
+            pytrace=False,
+        )
+    try:
+        from prodigyqa.mcp import MCPConnectError, MCPSession
+    except ImportError:  # pragma: no cover - the package imports mcp lazily
+        pytest.fail(_MCP_INSTALL_HINT, pytrace=False)
+    from prodigyqa.mcp.session import MissingDependencyError
+
+    settings = request.config.stash.get(CONFIG_KEY, None) or Config()
+    try:
+        with MCPSession(targets[0], env=settings.mcp.env, cwd=cwd) as session:
+            yield session
+    except (MCPConnectError, MissingDependencyError) as exc:
+        pytest.fail(str(exc), pytrace=False)

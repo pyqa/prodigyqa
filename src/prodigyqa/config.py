@@ -12,6 +12,9 @@ need one, it lives next to your other tool settings:
     [tool.prodigyqa.thresholds]
     lcp_ms = 3000
 
+    [tool.prodigyqa.mcp]
+    servers = ["uv run python server.py"]
+
 A ``prodigyqa.toml`` file takes the same keys without the ``[tool.prodigyqa]``
 prefix, and wins over ``pyproject.toml`` when both exist.
 """
@@ -25,11 +28,33 @@ from typing import Any
 
 from prodigyqa.nfr.checks import Thresholds
 
-_KEYS = {"urls", "profile", "report", "thresholds", "locators"}
+_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp"}
+_MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
+DEFAULT_SCENARIOS = "mcp-scenarios.toml"
 
 
 class ConfigError(ValueError):
     """The config file has a mistake. The message says where and how to fix it."""
+
+
+@dataclass(frozen=True, slots=True)
+class MCPConfig:
+    """Settings for MCP server testing, from ``[tool.prodigyqa.mcp]``.
+
+    Attributes:
+        servers: Targets to check: URLs or command lines.
+        scenarios: The scenario file. Defaults to ``mcp-scenarios.toml`` when it exists.
+        contracts: Directory for approved contracts, one JSON file per server.
+        env: Names of environment variables a stdio server needs, beyond the
+            safe defaults. Values come from your environment, never from config.
+        ignore: Tool-poisoning rule ids to leave out, for a known false positive.
+    """
+
+    servers: tuple[str, ...] = ()
+    scenarios: str = ""
+    contracts: str = "prodigyqa-contracts"
+    env: tuple[str, ...] = ()
+    ignore: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,7 +66,20 @@ class Config:
     report: str = "prodigyqa-report"
     thresholds: Thresholds = field(default_factory=Thresholds)
     locators: tuple[str, ...] = ()
+    mcp: MCPConfig = field(default_factory=MCPConfig)
     source: Path | None = None
+
+    @property
+    def base(self) -> Path:
+        """The directory relative paths in the config are read from."""
+        return self.source.parent if self.source else Path.cwd()
+
+    def scenario_file(self) -> Path | None:
+        """The MCP scenario file to use, or None when there isn't one."""
+        if self.mcp.scenarios:
+            return self.base / self.mcp.scenarios
+        default = self.base / DEFAULT_SCENARIOS
+        return default if default.is_file() else None
 
 
 def _table(path: Path) -> dict[str, Any] | None:
@@ -77,6 +115,26 @@ def _strings(value: Any, key: str, path: Path) -> tuple[str, ...]:
     raise ConfigError(msg)
 
 
+def _mcp(raw: Any, path: Path) -> MCPConfig:
+    if not isinstance(raw, dict):
+        msg = f"{path}: mcp must be a table, like [tool.prodigyqa.mcp]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _MCP_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown mcp key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_MCP_KEYS))}."
+        )
+        raise ConfigError(msg)
+    return MCPConfig(
+        servers=_strings(raw.get("servers", []), "mcp.servers", path),
+        scenarios=str(raw.get("scenarios", "")),
+        contracts=str(raw.get("contracts", "prodigyqa-contracts")),
+        env=_strings(raw.get("env", []), "mcp.env", path),
+        ignore=_strings(raw.get("ignore", []), "mcp.ignore", path),
+    )
+
+
 def load_config(start: Path | None = None) -> Config:
     """Load the nearest config, or the defaults when there is none."""
     path = find_config_file((start or Path.cwd()).resolve())
@@ -108,5 +166,6 @@ def load_config(start: Path | None = None) -> Config:
         report=str(table.get("report", "prodigyqa-report")),
         thresholds=thresholds,
         locators=_strings(table.get("locators", []), "locators", path),
+        mcp=_mcp(table.get("mcp", {}), path),
         source=path,
     )
