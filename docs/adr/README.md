@@ -1,0 +1,19 @@
+# Architecture decision records
+
+Each big choice in prodigyqa 2.0 is written down as a short record, so that
+people and coding agents can see *why* the code looks the way it does before
+they change it.
+
+| # | Decision | Status |
+|---|----------|--------|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-rewrite-as-2-0.md) | Treat 2.0 as a rewrite that keeps the name and the thesis | Accepted |
+
+## Writing a new record
+
+1. Copy [`template.md`](template.md) to `NNNN-short-title.md` with the next number.
+2. Fill in context, decision and consequences. Cite dated, public sources.
+3. Add a row to the table above in the same pull request as the change it explains.
+
+Records are never edited to change a decision. A new record supersedes an old
+one and the old one's status becomes `Superseded by NNNN`.
