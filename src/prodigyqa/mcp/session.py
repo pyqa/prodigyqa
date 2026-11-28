@@ -44,7 +44,8 @@ class MissingDependencyError(ImportError):
     """The ``mcp`` extra is not installed."""
 
 
-def _require_sdk() -> None:
+def require_sdk() -> None:
+    """Raise :class:`MissingDependencyError` with the install command if the SDK is missing."""
     try:
         import mcp  # noqa: F401
     except ImportError as exc:
@@ -146,7 +147,7 @@ class MCPSession:
         self.pagination_loops: list[str] = []
 
     def __enter__(self) -> Self:
-        _require_sdk()
+        require_sdk()
         from anyio.from_thread import start_blocking_portal
         from mcp import Client, StdioServerParameters
         from mcp.client.stdio import stdio_client

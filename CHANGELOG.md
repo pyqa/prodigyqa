@@ -15,6 +15,8 @@ All notable changes are recorded here. The format follows
   `mcp_server` fixture, `--qa-mcp` and `[tool.prodigyqa.mcp]`. Needs the new
   `mcp` extra (ADR 0011). Server commands split like the platform's shell,
   so quoted Windows paths work.
+- `prodigyqa mcp`: prodigyqa as an MCP server for coding agents, with
+  `run_tests`, `check`, `list_failures` and `get_failure` (ADR 0013).
 - An executor interface (start, run, collect, stop) with a local executor that
   runs each job in a new process with a time limit; other backends register
   under the `prodigyqa.executors` entry-point group (ADR 0012).

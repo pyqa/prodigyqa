@@ -6,6 +6,7 @@
     prodigyqa check --tests tests/                      # run tests, check pages they open
     prodigyqa check https://example.com --tests tests/  # both, one report
     prodigyqa check --mcp "uv run python server.py"     # test an MCP server
+    prodigyqa mcp                                       # serve prodigyqa to a coding agent
 
 Exit codes: 0 passed (or passed with warnings), 1 failed, 2 usage or setup
 problem, 3 internal error. ``--json`` prints the results for scripts and agents.
@@ -74,7 +75,32 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--report", metavar="DIR", help="Where to write the report.")
     check.add_argument("--browser", default="chromium", choices=("chromium", "firefox", "webkit"))
     check.add_argument("--json", action="store_true", help="Print results.json to stdout.")
+    serve = commands.add_parser(
+        "mcp",
+        help="Run prodigyqa as an MCP server (stdio) so a coding agent can run your tests.",
+        description=(
+            "Serve run_tests, check, list_failures and get_failure over MCP on stdio. "
+            "Add it to your agent as: prodigyqa mcp"
+        ),
+    )
+    serve.add_argument(
+        "--project",
+        metavar="DIR",
+        type=Path,
+        help="The project to work on. Defaults to the one around the current directory.",
+    )
     return parser
+
+
+def serve_mcp(args: argparse.Namespace) -> int:
+    """Run ``prodigyqa mcp`` until the client disconnects."""
+    from prodigyqa.mcp.session import require_sdk
+
+    require_sdk()
+    from prodigyqa.mcp.server import serve
+
+    serve(args.project)
+    return EXIT_OK
 
 
 class _AddChecks:
@@ -181,6 +207,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     from prodigyqa.nfr.browse import BrowserUnavailableError
 
     try:
+        if args.command == "mcp":
+            return serve_mcp(args)
         return check(args, sys.stdout, sys.stderr)
     except (ConfigError, BrowserUnavailableError, ScenarioError, MissingDependencyError) as exc:
         sys.stderr.write(f"prodigyqa: {exc}\n")
