@@ -24,3 +24,7 @@ test-results/
 # Never commit saved browser sessions: they hold live cookies
 *.storage-state.json
 .auth/
+
+# Examples Hypothesis and Schemathesis keep between runs, for replaying failures.
+.hypothesis/
+.schemathesis/

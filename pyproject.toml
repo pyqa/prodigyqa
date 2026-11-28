@@ -51,7 +51,9 @@ yaml = ["pyyaml>=6.0.4"]
 excel = ["openpyxl>=3.1.5"]
 # Testing MCP servers (prodigyqa check --mcp, the mcp_server fixture).
 mcp = ["mcp>=2.3"]
-all = ["prodigyqa[ui,yaml,excel,mcp]"]
+# Fuzzing APIs from their OpenAPI or GraphQL spec (prodigyqa check --api).
+api = ["schemathesis>=4.34"]
+all = ["prodigyqa[ui,yaml,excel,mcp,api]"]
 
 [project.scripts]
 prodigyqa = "prodigyqa.cli:main"
@@ -75,10 +77,11 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261122",
     "types-openpyxl>=3.1.5.20261122",
-    # So the YAML, Excel and MCP tests always run.
+    # So the YAML, Excel, MCP and API tests always run.
     "pyyaml>=6.0.4",
     "openpyxl>=3.1.5",
     "mcp>=2.3",
+    "schemathesis>=4.34",
 ]
 docs = [
     "zensical>=0.1.4",
