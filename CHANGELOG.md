@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- `prodigyqa check`: performance (LCP, CLS, TTFB, load), accessibility
+  (axe-core, WCAG 2.2 AA), security (HTTPS, mixed content, cookies, OWASP
+  headers) and reliability (page errors, console errors, failed requests) from
+  one page load, with one report and one exit code. `--json` for scripts and
+  agents.
+- A pytest plugin that turns every test outcome into a check, with
+  `--qa-report`, `--qa-profile` and `--qa-nfr`, and works with pytest-xdist.
+- A self-contained HTML report that opens on what needs attention, plus
+  `results.json` and `junit.xml`.
+- The `ui` fixture on Playwright, with role, label, text and test-id locators
+  and 1.x dict locators still accepted.
+- Locator files in TOML, JSON, YAML, CSV or Excel, used as `ui["login.email"]`.
+  Duplicate names and mixed strategies are errors at load (#25).
+- Grouped, runnable examples (#40).
+- `[tool.prodigyqa]` configuration with overridable thresholds.
+
+### Changed
+
+- **Breaking:** 2.0 is a rewrite. Tests are plain pytest functions instead of
+  `unittest.TestCase` subclasses. See the migration guide.
+- **Breaking:** Python 3.11 or newer is required.
+- Packaged with `pyproject.toml` and uv; CI moved from Travis to GitHub
+  Actions with pinned actions and least-privilege tokens.
+
+### Removed
+
+- Selenium wrappers, the captcha reader and the 1.x modules. A test file that
+  fails to import now fails the run instead of erroring at collection (#12).

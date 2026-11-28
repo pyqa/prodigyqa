@@ -1,0 +1,53 @@
+# CLI and results reference
+
+## `prodigyqa check`
+
+```text
+prodigyqa check [URL ...] [--tests PATH] [--profile {default,release}]
+                [--report DIR] [--browser {chromium,firefox,webkit}] [--json]
+```
+
+| Exit code | Means |
+| --- | --- |
+| 0 | passed, or passed with warnings under the default profile |
+| 1 | a gate failed, a check errored, or a test failed |
+| 2 | usage or setup problem, with the fix on stderr (nothing to check, bad config, browser not installed) |
+| 3 | internal error in prodigyqa; please report it |
+
+With no URL and no `--tests`, the URLs come from `urls` in
+[configuration](../guide/config.md).
+
+## `results.json`
+
+```json
+{
+  "schema_version": "1",
+  "target": "https://shop.example/",
+  "profile": "default",
+  "verdict": "failed",
+  "summary": {"errored": 0, "failed": 1, "warned": 1, "passed": 2, "skipped": 3},
+  "checks": [
+    {
+      "name": "accessibility",
+      "category": "accessibility",
+      "status": "failed",
+      "target": "https://shop.example/",
+      "message": "1 problem(s)",
+      "hint": "...",
+      "gate": true,
+      "metrics": {"violations": 1, "rules_passed": 41},
+      "findings": [
+        {"rule": "image-alt", "message": "Images must have alternative text",
+         "severity": "critical", "where": "img.hero", "help_url": "https://...", "hint": ""}
+      ],
+      "evidence": [],
+      "duration_s": 1.2
+    }
+  ]
+}
+```
+
+Statuses are `errored`, `failed`, `warned`, `passed` and `skipped`; categories
+are `functional`, `performance`, `accessibility`, `security`, `reliability`,
+`observability`, `visual` and `ai-cost`. A newer `schema_version` than your
+prodigyqa understands is refused with "Upgrade prodigyqa".

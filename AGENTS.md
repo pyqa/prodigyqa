@@ -1,0 +1,72 @@
+# AGENTS.md
+
+Instructions for coding agents working in this repository, and for agents
+that use prodigyqa to test someone else's project. Humans: see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Using prodigyqa in a project
+
+- Install: `pip install 'prodigyqa[ui]' && playwright install chromium`
+  (or `uv add --dev 'prodigyqa[ui]'`).
+- Check pages and tests in one go, machine-readable:
+  `prodigyqa check URL --tests tests/ --json`. Exit 0 passed, 1 failed,
+  2 usage or setup problem (the fix is on stderr), 3 internal error.
+- Parse stdout as `results.json` (schema in `docs/reference/cli.md`). Act on
+  checks whose `status` is `failed`, `errored` or `warned`; each has a
+  `message`, a `hint` and `findings` with `rule`, `where` and `help_url`.
+- `skipped` means "not measured", never "fine". Don't report a skipped check
+  as passing.
+- Write tests as plain pytest functions with the `ui` fixture. Prefer
+  `ui.find(role=..., name=...)`, then `label`, `placeholder`, `text`,
+  `test_id`; use `css` or `xpath` last. Assert with `ui.expect(...)`; never
+  add sleeps.
+- Shared locators go in a locator file listed under `[tool.prodigyqa]
+  locators`, used as `ui["group.name"]`. Never define a name twice.
+
+## Working on prodigyqa itself
+
+### Setup and commands
+
+```bash
+uv sync --extra ui
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run coverage run -m pytest -n auto -m "not ui" && uv run coverage combine && uv run coverage report
+uv run pytest -m ui        # needs: uv run playwright install chromium
+uv run pytest examples
+```
+
+All of these must pass before you commit. Coverage floor is 90%.
+
+### Layout
+
+- `src/prodigyqa/results.py`: the one result model (`Run`, `CheckResult`,
+  `Finding`, `Evidence`). Everything produces these.
+- `src/prodigyqa/plugin.py`: the pytest plugin (`pytest11` entry point),
+  `qa` and `ui` fixtures, `--qa-*` options.
+- `src/prodigyqa/nfr/`: `visit.py` (evidence), `checks.py` (pure check
+  functions), `probe.py` (Playwright listener), `browse.py` (URL runner).
+- `src/prodigyqa/ui/`: locators, the `UI` class, locator files.
+- `src/prodigyqa/report/`: HTML, JSON and JUnit output.
+- `src/prodigyqa/cli.py`, `src/prodigyqa/config.py`.
+- `tests/` unit tests; `tests/browser/` real-browser tests (marked `ui`);
+  `examples/` runnable examples; `docs/adr/` decisions.
+
+### Rules
+
+- Python 3.11+, strict mypy, ruff with the repo's config. Google-style
+  docstrings on public code.
+- Checks are pure functions `(PageVisit, Thresholds) -> CheckResult`. They
+  must not touch the browser. Test them with hand-built `PageVisit`s.
+- If a check can't measure something, return `Status.SKIPPED` with the reason.
+- Never put secrets in evidence or reports: no cookie values, query strings,
+  `Authorization` or `Set-Cookie` headers, or page HTML.
+- Every user-facing error says how to fix it, with the exact command or key.
+- New dependencies go in an extra unless the core needs them. The core
+  depends only on pytest.
+- A decision that changes behaviour or adds a dependency needs an ADR in
+  `docs/adr/` (copy `template.md`, next number).
+- Conventional Commits (`feat(nfr): ...`), small and logical, with a line in
+  `CHANGELOG.md` under Unreleased.
+- Workflows: pin actions to a full commit SHA with the version in a comment,
+  keep `permissions` minimal, and keep `zizmor` clean.
