@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 from pathlib import Path
-from typing import IO, TYPE_CHECKING, Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 from prodigyqa.results import Run
 
@@ -141,6 +141,58 @@ def _kill_tree(process: subprocess.Popen[bytes]) -> None:
     process.wait()
 
 
+@dataclass(frozen=True)
+class Ran:
+    """What one command did: its exit code (``None`` if stopped), output tail and time."""
+
+    exit_code: int | None
+    output: str = ""
+    timed_out: bool = False
+    duration_s: float = 0.0
+
+
+def run_command(
+    argv: list[str],
+    *,
+    cwd: Path,
+    env: Mapping[str, str] | None = None,
+    timeout_s: float = 600.0,
+) -> Ran:
+    """Run a command with no shell, in its own process group, and wait for it.
+
+    Output goes to a file rather than a pipe, so a chatty process can't fill the
+    pipe and hang. At the time limit, the process and everything it started are
+    stopped. Only the last 8000 characters of output are kept.
+    """
+    own_group: dict[str, object] = (
+        {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
+        if os.name == "nt"
+        else {"start_new_session": True}
+    )
+    with tempfile.TemporaryFile() as log:
+        started = time.perf_counter()
+        process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+            argv,
+            cwd=cwd,
+            env={**os.environ, "PYTHONUNBUFFERED": "1", **(env or {})},
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            **own_group,  # type: ignore[call-overload]
+        )
+        timed_out = False
+        try:
+            code: int | None = process.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            timed_out, code = True, None
+        finally:
+            _kill_tree(process)
+        took = time.perf_counter() - started
+        log.seek(0)
+        output = log.read().decode("utf-8", errors="replace")[-_OUTPUT_TAIL:]
+    return Ran(code, output, timed_out, round(took, 3))
+
+
 class LocalExecutor:
     """Runs a job in a new Python process on this machine, the same interpreter as now."""
 
@@ -149,73 +201,32 @@ class LocalExecutor:
     def __init__(self, python: str = sys.executable) -> None:
         self.python = python
         self._job: Job | None = None
-        self._log: IO[bytes] | None = None
-        self._process: subprocess.Popen[bytes] | None = None
-        self._exit_code: int | None = None
-        self._timed_out = False
-        self._started = 0.0
-        self._took = 0.0
+        self._ran: Ran | None = None
 
     def start(self, job: Job) -> None:
         """Clear old results so a stale ``results.json`` is never read as this run's."""
         self._job = job
-        results = Path(job.cwd, job.report_dir, "results.json")
-        results.unlink(missing_ok=True)
-        self._log = tempfile.TemporaryFile()  # noqa: SIM115 - closed in stop()
+        self._ran = None
+        Path(job.cwd, job.report_dir, "results.json").unlink(missing_ok=True)
 
     def run(self) -> int | None:
         """Run the job and wait for it, stopping it at the time limit."""
         job = self._require_job()
-        own_group: dict[str, object] = (
-            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
-            if os.name == "nt"
-            else {"start_new_session": True}
+        self._ran = run_command(
+            command_for(job, self.python), cwd=job.cwd, env=job.env, timeout_s=job.timeout_s
         )
-        self._started = time.perf_counter()
-        self._process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
-            command_for(job, self.python),
-            cwd=job.cwd,
-            env={**os.environ, "PYTHONUNBUFFERED": "1", **job.env},
-            stdin=subprocess.DEVNULL,
-            stdout=self._log,
-            stderr=subprocess.STDOUT,
-            **own_group,  # type: ignore[call-overload]
-        )
-        try:
-            self._exit_code = self._process.wait(timeout=job.timeout_s)
-        except subprocess.TimeoutExpired:
-            self._timed_out = True
-            _kill_tree(self._process)
-            self._exit_code = None
-        self._took = time.perf_counter() - self._started
-        return self._exit_code
+        return self._ran.exit_code
 
     def collect(self) -> Outcome:
         """Read ``results.json``; it is already in ``job.report_dir``."""
         job = self._require_job()
+        ran = self._ran or Ran(exit_code=None)
         results = Path(job.cwd, job.report_dir, "results.json")
-        run = Run.load(results) if results.is_file() and not self._timed_out else None
-        return Outcome(
-            run=run,
-            exit_code=self._exit_code,
-            output=self._output(),
-            timed_out=self._timed_out,
-            duration_s=round(self._took, 3),
-        )
+        run = Run.load(results) if results.is_file() and not ran.timed_out else None
+        return Outcome(run, ran.exit_code, ran.output, ran.timed_out, ran.duration_s)
 
     def stop(self) -> None:
-        """Stop the process if it is still running, and close the log."""
-        if self._process is not None:
-            _kill_tree(self._process)
-        if self._log is not None:
-            self._log.close()
-
-    def _output(self) -> str:
-        if self._log is None or self._log.closed:
-            return ""
-        self._log.seek(0)
-        text = self._log.read().decode("utf-8", errors="replace")
-        return text[-_OUTPUT_TAIL:]
+        """Nothing to clean up: :func:`run_command` stops the process before it returns."""
 
     def _require_job(self) -> Job:
         if self._job is None:
