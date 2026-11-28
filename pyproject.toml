@@ -49,7 +49,9 @@ ui = [
 yaml = ["pyyaml>=6.0.4"]
 # Locator files in Excel (.xlsx).
 excel = ["openpyxl>=3.1.5"]
-all = ["prodigyqa[ui,yaml,excel]"]
+# Testing MCP servers (prodigyqa check --mcp, the mcp_server fixture).
+mcp = ["mcp>=2.3"]
+all = ["prodigyqa[ui,yaml,excel,mcp]"]
 
 [project.scripts]
 prodigyqa = "prodigyqa.cli:main"
@@ -73,9 +75,10 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261122",
     "types-openpyxl>=3.1.5.20261122",
-    # So the YAML and Excel locator tests always run.
+    # So the YAML, Excel and MCP tests always run.
     "pyyaml>=6.0.4",
     "openpyxl>=3.1.5",
+    "mcp>=2.3",
 ]
 docs = [
     "zensical>=0.1.4",
@@ -131,6 +134,10 @@ files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
 module = ["axe_playwright_python.*"]  # ships no type hints
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["jsonschema.*"]  # comes with mcp; its stubs are a separate package
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
