@@ -35,7 +35,7 @@ jobs:
       - name: Audit our workflows with zizmor
         env:
           GH_TOKEN: ${{ github.token }}  # read-only; lets zizmor check for impostor commits
-        run: uvx zizmor@1.33.1 --min-severity=medium .github/workflows/ci.yml .github/workflows/docs.yml
+        run: uvx zizmor@1.33.1 --min-severity=medium .github/workflows/ci.yml .github/workflows/docs.yml .github/workflows/release.yml
       - name: Check our own files with prodigyqa
         run: uv run prodigyqa check --code . --report prodigyqa-code-report
 

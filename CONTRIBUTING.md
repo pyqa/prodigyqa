@@ -46,6 +46,29 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 and logical, and say why in the body. Add a line to
 [CHANGELOG.md](CHANGELOG.md) under "Unreleased".
 
+## Release
+
+Maintainers only. A release is one tag; the
+[release workflow](.github/workflows/release.yml) does the rest.
+
+1. Set `version` in `pyproject.toml`, and rename "Unreleased" in
+   [CHANGELOG.md](CHANGELOG.md) to `## [X.Y.Z] - YYYY-MM-DD`, with a fresh
+   empty "Unreleased" above it. Merge that to `master`.
+2. Tag the merge commit with the bare version and push the tag:
+
+   ```bash
+   git tag -a 2.0.1 -m "2.0.1" && git push origin 2.0.1
+   ```
+
+3. The workflow checks the tag matches `pyproject.toml` and the changelog,
+   builds and checks the package, then waits for a maintainer to approve the
+   `pypi` environment. On approval it publishes to PyPI with Trusted
+   Publishing (no token is stored), with signed attestations, and creates the
+   GitHub release with that version's changelog section as its notes.
+
+PyPI never takes the same version twice. If something is wrong after
+publishing, fix it and release the next patch version.
+
 ## Report a security problem
 
 Please don't open a public issue. Use GitHub's private vulnerability reporting
