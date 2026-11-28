@@ -20,7 +20,7 @@ env:
 
 jobs:
   lint:
-    name: Lint, format, types, workflow audit
+    name: Lint, format, types, workflow audit, own files
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,6 +36,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}  # read-only; lets zizmor check for impostor commits
         run: uvx zizmor@1.33.1 --min-severity=medium .github/workflows/ci.yml .github/workflows/docs.yml
+      - name: Check our own files with prodigyqa
+        run: uv run prodigyqa check --code . --report prodigyqa-code-report
 
   test:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})

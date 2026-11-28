@@ -166,3 +166,7 @@ fail_under = 90
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
+
+[tool.prodigyqa.code]
+# prodigyqa checks its own files in CI. This example has problems on purpose.
+exclude = ["examples/code/*"]
