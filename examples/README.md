@@ -11,6 +11,7 @@ from `site/`, so nothing needs the internet.
 | [`nfr/`](nfr/) | Every NFR in one command: `prodigyqa check` | `prodigyqa[ui]` |
 | [`mcp/`](mcp/) | Test an MCP server: five gates and the `mcp_server` fixture | `prodigyqa[mcp]` |
 | [`api/`](api/) | Fuzz an API from its OpenAPI spec, in-process | `prodigyqa[api]` |
+| [`code/`](code/) | Check a project's files with no app running | `prodigyqa[code]` |
 
 ```bash
 pip install 'prodigyqa[ui]' && playwright install chromium

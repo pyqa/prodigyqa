@@ -46,7 +46,7 @@ the environment your tests run in.
 | Tool | What the agent gets |
 | --- | --- |
 | `run_tests` | The verdict, counts and up to 10 failures. Takes `paths` (files, folders or node ids), `keyword` (`-k`), `marker` (`-m`), `last_failed` and `timeout_s`. |
-| `check` | `prodigyqa check` with one verdict: pages (`urls`, or `urls` from your config), the MCP servers and API specs in your config, and any `tests`. |
+| `check` | `prodigyqa check` with one verdict: pages (`urls`, or `urls` from your config), the MCP servers and API specs in your config, any `tests`, and the project's files with `code=true`. With nothing given or configured, it checks the files. |
 | `list_failures` | What needs attention in the latest run, most urgent first, 20 at a time. |
 | `get_failure` | One check in full: message, hint, findings, the traceback and other evidence, and how to rerun it. |
 

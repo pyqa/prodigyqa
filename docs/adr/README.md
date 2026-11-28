@@ -20,6 +20,7 @@ they change it.
 | [0012](0012-executor-interface.md) | Run jobs through an executor interface, local first | Accepted |
 | [0013](0013-prodigyqa-mcp-server.md) | Serve prodigyqa to coding agents over MCP | Accepted |
 | [0014](0014-api-fuzzing.md) | Fuzz APIs from their spec with Schemathesis, safe methods first | Accepted |
+| [0015](0015-project-file-checks.md) | Check the project's files with built-in, precise rules and the OSV API | Accepted |
 
 ## Writing a new record
 

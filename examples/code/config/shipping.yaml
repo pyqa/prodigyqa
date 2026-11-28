@@ -1,0 +1,6 @@
+# Countries we ship to. In YAML 1.1, NO (Norway) reads as false.
+countries:
+  - SE
+  - NO
+  - DK
+cutoff: 17:30      # reads as the number 1050, not a time

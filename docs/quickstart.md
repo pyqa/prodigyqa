@@ -19,6 +19,11 @@ You get one line per problem and `prodigyqa-report/report.html`. Open it: it
 starts with what needs your attention, and every problem has a fix next to it.
 Exit code 0 means passed (warnings allowed), 1 means a gate failed.
 
+No site to point at yet? Run plain `prodigyqa check` in your project folder:
+it checks the project's own files (config, deploy files, migrations, secrets
+and dependencies) with no app running. See
+[Checking the project's files](guide/code.md).
+
 ## 3. Write a browser test (2 minutes)
 
 ```python

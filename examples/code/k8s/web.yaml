@@ -1,0 +1,20 @@
+# The shop's web server. Three things here take production down eventually.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: shop/web:latest        # a restart can pull a different build
+          ports: [{containerPort: 8080}]
+          resources:
+            requests: {cpu: 250m}       # no memory limit: one leak starves the node
+          # no readinessProbe: traffic reaches pods before they can serve it

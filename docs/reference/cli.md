@@ -3,7 +3,8 @@
 ## `prodigyqa check`
 
 ```text
-prodigyqa check [URL ...] [--tests PATH] [--mcp TARGET] [--api SPEC] [--update-contract]
+prodigyqa check [URL ...] [--tests PATH] [--mcp TARGET] [--api SPEC] [--code [DIR]]
+                [--update-contract]
                 [--profile {default,release}] [--report DIR]
                 [--browser {chromium,firefox,webkit}] [--json]
 ```
@@ -12,7 +13,7 @@ prodigyqa check [URL ...] [--tests PATH] [--mcp TARGET] [--api SPEC] [--update-c
 | --- | --- |
 | 0 | passed, or passed with warnings under the default profile |
 | 1 | a gate failed, a check errored, or a test failed |
-| 2 | usage or setup problem, with the fix on stderr (nothing to check, bad config, browser not installed) |
+| 2 | usage or setup problem, with the fix on stderr (bad config, browser not installed) |
 | 3 | internal error in prodigyqa; please report it |
 
 With no URL, `--tests` or `--mcp`, the URLs come from `urls` and the MCP
@@ -26,6 +27,11 @@ what the server wrote to stderr.
 repeatable; with none, the specs come from `[tool.prodigyqa.api] specs`. It
 needs `prodigyqa[api]`; see [Fuzzing APIs](../guide/api.md). A spec that won't
 load, or a run that tested nothing, is one `errored` check named `api-fuzz`.
+
+`--code` checks the project's files with no app running, in DIR or here; see
+[Checking the project's files](../guide/code.md). With no URL, `--tests`,
+`--mcp` or `--api`, and nothing in the config to check, `prodigyqa check`
+runs these on the project the config is in, or the current folder.
 
 ## `prodigyqa mcp`
 

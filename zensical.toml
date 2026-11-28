@@ -18,6 +18,7 @@ nav = [
     { "Browser tests" = "guide/browser.md" },
     { "MCP servers" = "guide/mcp.md" },
     { "APIs" = "guide/api.md" },
+    { "Project files" = "guide/code.md" },
     { "Coding agents" = "guide/agents.md" },
     { "Locator files" = "guide/locators.md" },
     { "Reports" = "guide/reports.md" },

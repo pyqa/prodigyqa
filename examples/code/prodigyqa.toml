@@ -1,0 +1,4 @@
+# Check this folder's files: cd examples/code && prodigyqa check
+# Nothing is needed here for that to work; these lines only add to it.
+[code]
+live_markers = ["db-main.shop.internal"]   # only the live database has this host

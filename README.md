@@ -39,6 +39,11 @@ problem. Nothing else to configure.
   operation and reports server errors, broken auth, slow responses and
   answers that break the spec, each with a `curl` line to reproduce it. Only
   safe methods are sent unless you allow more.
+- **The project's own files, with no app running.** `prodigyqa check
+  --code`, or plain `prodigyqa check` in a fresh project, finds config that
+  doesn't parse, containers without limits or probes, migrations that drop
+  data, staging config pointing at production, committed keys and locked
+  dependencies with known vulnerabilities.
 - **A pytest plugin, not a new runner.** Install it and every test outcome
   lands in the same report. Add `--qa-nfr` and every page your tests open is
   checked too.

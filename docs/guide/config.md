@@ -32,6 +32,12 @@ ignore = []              # tool-poisoning rule ids to silence
 specs = ["https://staging.example.com/openapi.json"]
 headers = { Authorization = "Bearer ${API_TOKEN}" }   # ${NAME} comes from your environment
 methods = ["GET", "HEAD", "OPTIONS"]                  # the default; ["*"] sends all
+
+[tool.prodigyqa.code]    # see "Checking the project's files"
+exclude = ["tests/fixtures/*"]       # files not to read
+ignore = ["floating-image"]          # rule or advisory ids to leave out
+skip = []                            # whole checks to leave out
+live_markers = ["db-main.internal"]  # text only live config has; fails in test config
 ```
 
 An unknown key is an error that lists the valid ones.
