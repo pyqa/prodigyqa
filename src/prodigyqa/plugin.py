@@ -89,8 +89,18 @@ def nfr_enabled(config: pytest.Config) -> bool:
     return bool(flag) if flag is not None else bool(config.getini("qa_nfr"))
 
 
+_PLAYWRIGHT_BASE_URL_WARNING = (
+    "ignore:Session-scoped fixtures defined as instance methods are deprecated"
+    ":pytest.PytestRemovedIn10Warning"
+)
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Create the run for this session."""
+    # pytest-playwright 0.10 defines its fallback base_url fixture on a class, which
+    # pytest 9.2 deprecates. It is not the user's code, so keep it out of their way,
+    # including in suites that turn warnings into errors.
+    config.addinivalue_line("filterwarnings", _PLAYWRIGHT_BASE_URL_WARNING)
     try:
         settings = load_config(config.rootpath)
         config.stash[THRESHOLDS_KEY] = settings.thresholds
@@ -274,7 +284,7 @@ class _Recorder:
             )
         terminalreporter.write_sep(
             "-",
-            " · ".join(parts),
+            " | ".join(parts),
             green=run.verdict is Status.PASSED,
             yellow=run.verdict is Status.WARNED,
             red=run.verdict is Status.FAILED,

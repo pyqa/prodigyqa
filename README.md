@@ -12,7 +12,7 @@ prodigyqa check https://your-site.example
 ```
 
 ```text
-prodigyqa: failed · 7 checks · 2 need attention
+prodigyqa: failed | 7 checks | 2 need attention
   FAILED   accessibility (https://your-site.example/): 3 problem(s)
   WARNED   security (https://your-site.example/): 2 problem(s)
 report: prodigyqa-report/report.html

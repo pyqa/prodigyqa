@@ -97,8 +97,8 @@ def _run_tests(paths: list[str], checks: list[CheckResult], profile: str, quiet:
 
 def _print_summary(run: Run, html: Path, out: TextIO) -> None:
     attention = [c for c in run.sorted_checks() if c.needs_action]
-    out.write(f"prodigyqa: {_VERDICT[run.verdict]} · {len(run.checks)} checks")
-    out.write(f" · {len(attention)} need attention\n" if attention else "\n")
+    out.write(f"prodigyqa: {_VERDICT[run.verdict]} | {len(run.checks)} checks")
+    out.write(f" | {len(attention)} need attention\n" if attention else "\n")
     for check in attention:
         where = f" ({check.target})" if check.target and check.target != check.name else ""
         out.write(f"  {check.status.value.upper():8} {check.name}{where}: {check.message}\n")

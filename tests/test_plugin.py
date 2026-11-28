@@ -206,3 +206,11 @@ def test_an_import_error_is_recorded_as_an_errored_check(pytester: pytest.Pytest
     assert check["name"] == "test_broken.py"
     assert check["status"] == "errored"
     assert "not_a_real_module" in check["message"]
+
+
+def test_summary_line_is_plain_ascii(pytester: pytest.Pytester) -> None:
+    """Windows consoles and CI logs decode it with whatever code page they have."""
+    pytester.makepyfile("def test_ok():\n    pass\n")
+    result = pytester.runpytest()
+    [line] = [line for line in result.outlines if "prodigyqa:" in line]
+    assert line.isascii()
