@@ -1,0 +1,159 @@
+"""``prodigyqa check``: every NFR, plus your tests, in one command and one report.
+
+.. code-block:: bash
+
+    prodigyqa check https://staging.example.com/        # check a page
+    prodigyqa check --tests tests/                      # run tests, check pages they open
+    prodigyqa check https://example.com --tests tests/  # both, one report
+
+Exit codes: 0 passed (or passed with warnings), 1 failed, 2 usage or setup
+problem, 3 internal error. ``--json`` prints the results for scripts and agents.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import TYPE_CHECKING, TextIO
+
+from prodigyqa import __version__
+from prodigyqa.config import ConfigError, load_config
+from prodigyqa.nfr.checks import planned_checks
+from prodigyqa.report import write_report
+from prodigyqa.results import CheckResult, Run, Status
+
+if TYPE_CHECKING:
+    import pytest
+
+EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_INTERNAL = 0, 1, 2, 3
+
+_VERDICT = {
+    Status.PASSED: "passed",
+    Status.WARNED: "passed with warnings",
+    Status.FAILED: "failed",
+}
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="prodigyqa",
+        description="Check performance, accessibility, security and reliability in one go.",
+    )
+    parser.add_argument("--version", action="version", version=f"prodigyqa {__version__}")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    check = commands.add_parser(
+        "check",
+        help="Check pages and run tests, then write one report.",
+        description="Check pages and run tests, then write one report.",
+    )
+    check.add_argument("urls", nargs="*", metavar="URL", help="Pages to check.")
+    check.add_argument(
+        "--tests",
+        action="append",
+        metavar="PATH",
+        help="Run these tests too, checking every page the ui fixture opens. Repeatable.",
+    )
+    check.add_argument(
+        "--profile", choices=("default", "release"), help="'release' fails on warnings."
+    )
+    check.add_argument("--report", metavar="DIR", help="Where to write the report.")
+    check.add_argument("--browser", default="chromium", choices=("chromium", "firefox", "webkit"))
+    check.add_argument("--json", action="store_true", help="Print results.json to stdout.")
+    return parser
+
+
+class _AddChecks:
+    """Hands URL checks to the pytest session, so tests and pages share one run."""
+
+    def __init__(self, checks: list[CheckResult]) -> None:
+        self.checks = checks
+        self.run: Run | None = None
+
+    def pytest_sessionstart(self, session: pytest.Session) -> None:
+        from prodigyqa.plugin import RUN_KEY
+
+        self.run = session.config.stash[RUN_KEY]
+        self.run.add(*self.checks)
+
+
+def _run_tests(paths: list[str], checks: list[CheckResult], profile: str, quiet: bool) -> Run:
+    import pytest
+
+    bridge = _AddChecks(checks)
+    # With --json, stdout carries only the JSON, so pytest's own output goes to stderr.
+    with contextlib.redirect_stdout(sys.stderr) if quiet else contextlib.nullcontext():
+        code = pytest.main([*paths, "--qa-nfr", f"--qa-profile={profile}"], plugins=[bridge])
+    if code == pytest.ExitCode.USAGE_ERROR:
+        raise ConfigError("pytest could not start with those test paths; see its output above.")
+    if bridge.run is None or code in (pytest.ExitCode.INTERNAL_ERROR, pytest.ExitCode.INTERRUPTED):
+        msg = f"pytest stopped early (exit code {int(code)})."
+        raise RuntimeError(msg)
+    return bridge.run
+
+
+def _print_summary(run: Run, html: Path, out: TextIO) -> None:
+    attention = [c for c in run.sorted_checks() if c.needs_action]
+    out.write(f"prodigyqa: {_VERDICT[run.verdict]} · {len(run.checks)} checks")
+    out.write(f" · {len(attention)} need attention\n" if attention else "\n")
+    for check in attention:
+        where = f" ({check.target})" if check.target and check.target != check.name else ""
+        out.write(f"  {check.status.value.upper():8} {check.name}{where}: {check.message}\n")
+    out.write(f"report: {html}\n")
+
+
+def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
+    """Run ``prodigyqa check`` and return its exit code."""
+    config = load_config()
+    profile = args.profile or config.profile
+    report = args.report or config.report
+    urls = list(args.urls or config.urls)
+    tests = list(args.tests or [])
+    if not urls and not tests:
+        err.write(
+            "Nothing to check. Give a URL, --tests PATH, or set urls in [tool.prodigyqa].\n"
+            "Example: prodigyqa check https://example.com\n"
+        )
+        return EXIT_USAGE
+
+    checks: list[CheckResult] = []
+    if urls:
+        from prodigyqa.nfr.browse import check_urls
+
+        checks = check_urls(urls, config.thresholds, browser=args.browser)
+
+    if tests:
+        run = _run_tests(tests, checks, profile, quiet=args.json)
+    else:
+        run = Run(target=" ".join(urls), profile=profile)
+        run.add(*checks, *planned_checks(run.target))
+        run.finish()
+    files = write_report(run, Path(report))
+
+    if args.json:
+        out.write(run.to_json() + "\n")
+    else:
+        _print_summary(run, files.html, out)
+    return EXIT_FAILED if run.verdict is Status.FAILED else EXIT_OK
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Entry point for the ``prodigyqa`` command."""
+    args = _parser().parse_args(argv)
+    from prodigyqa.nfr.browse import BrowserUnavailableError
+
+    try:
+        return check(args, sys.stdout, sys.stderr)
+    except (ConfigError, BrowserUnavailableError) as exc:
+        sys.stderr.write(f"prodigyqa: {exc}\n")
+        return EXIT_USAGE
+    except Exception as exc:  # noqa: BLE001 - last resort, with a clear message
+        sys.stderr.write(f"prodigyqa: internal error: {type(exc).__name__}: {exc}\n")
+        sys.stderr.write("Please report it with the command you ran.\n")
+        return EXIT_INTERNAL
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

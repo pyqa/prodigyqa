@@ -21,8 +21,10 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from prodigyqa.config import ConfigError, load_config
+from prodigyqa.nfr.checks import Thresholds, planned_checks
 from prodigyqa.report import ReportFiles, write_report
-from prodigyqa.results import Category, CheckResult, Evidence, Run, Status
+from prodigyqa.results import URGENCY, Category, CheckResult, Evidence, JSONValue, Run, Status
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -36,6 +38,9 @@ RUN_KEY = pytest.StashKey[Run]()
 
 FILES_KEY = pytest.StashKey[ReportFiles]()
 """Where the written report paths live in ``config.stash``, once written."""
+
+THRESHOLDS_KEY = pytest.StashKey[Thresholds]()
+"""The NFR thresholds from ``[tool.prodigyqa.thresholds]``, or the defaults."""
 
 _PROPERTY = "prodigyqa"
 _MAX_TRACEBACK = 20_000
@@ -57,8 +62,16 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=None,
         help="'default' lets non-gating problems warn; 'release' fails on any warning.",
     )
+    group.addoption(
+        "--qa-nfr",
+        action="store_true",
+        default=None,
+        help="Check performance, accessibility, security and reliability on every page "
+        "the ui fixture opens.",
+    )
     parser.addini("qa_report", "Default directory for --qa-report.", default="")
     parser.addini("qa_profile", "Default for --qa-profile.", default="default")
+    parser.addini("qa_nfr", "Default for --qa-nfr.", type="bool", default=False)
 
 
 def _option(config: pytest.Config, name: str) -> str:
@@ -66,8 +79,18 @@ def _option(config: pytest.Config, name: str) -> str:
     return str(value) if value else str(config.getini(f"qa_{name}") or "")
 
 
+def nfr_enabled(config: pytest.Config) -> bool:
+    """Whether --qa-nfr, or ``qa_nfr = true`` in the ini file, is on."""
+    flag = config.getoption("--qa-nfr")
+    return bool(flag) if flag is not None else bool(config.getini("qa_nfr"))
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Create the run for this session."""
+    try:
+        config.stash[THRESHOLDS_KEY] = load_config(config.rootpath).thresholds
+    except ConfigError as exc:
+        raise pytest.UsageError(str(exc)) from exc
     profile = _option(config, "profile") or "default"
     if profile not in _PROFILES:
         msg = f"qa_profile must be one of {', '.join(_PROFILES)}, got {profile!r}"
@@ -114,6 +137,8 @@ class _Recorder:
         self.config = config
         self.run = run
         self.outcomes: dict[str, _Outcome] = {}
+        self.pages: dict[tuple[str, str], CheckResult] = {}
+        self.visited_by: dict[tuple[str, str], list[str]] = {}
 
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
         """Fold the setup, call and teardown reports of each test into one check.
@@ -161,6 +186,18 @@ class _Recorder:
             ),
             *(CheckResult.from_dict(p["result"]) for p in _payloads(report, "check")),
         )
+        for payload in _payloads(report, "nfr"):
+            self._merge_page_check(CheckResult.from_dict(payload["result"]), report.nodeid)
+
+    def _merge_page_check(self, check: CheckResult, nodeid: str) -> None:
+        """Keep one result per check and page: the worst any test saw."""
+        key = (check.name, check.target)
+        tests = self.visited_by.setdefault(key, [])
+        if nodeid not in tests:
+            tests.append(nodeid)
+        kept = self.pages.get(key)
+        if kept is None or URGENCY[check.status] < URGENCY[kept.status]:
+            self.pages[key] = check
 
     @pytest.hookimpl(trylast=True)
     def pytest_sessionfinish(self, session: pytest.Session, exitstatus: int) -> None:
@@ -170,6 +207,12 @@ class _Recorder:
         during a test (say, an accessibility gate on a page the test visited)
         counts toward the one verdict.
         """
+        for key, check in self.pages.items():
+            tests: list[JSONValue] = list(self.visited_by[key])
+            check.evidence.append(Evidence("note", "visited by", data=tests))
+            self.run.add(check)
+        if self.pages or nfr_enabled(self.config):
+            self.run.add(*planned_checks(self.run.target))
         self.run.finish()
         directory = _option(self.config, "report")
         if directory:
@@ -278,4 +321,20 @@ def ui(request: pytest.FixtureRequest) -> UI:
 
     from prodigyqa.ui import UI
 
-    return UI(request.getfixturevalue("page"))
+    page = request.getfixturevalue("page")
+    if not nfr_enabled(request.config):
+        return UI(page)
+
+    from prodigyqa.nfr import check_page
+    from prodigyqa.nfr.probe import PageProbe
+
+    probe = PageProbe(page)
+    thresholds = request.config.stash.get(THRESHOLDS_KEY, Thresholds())
+    node = request.node
+
+    def on_visit(_page: Any, response: Any) -> None:
+        for result in check_page(probe.collect(response), thresholds):
+            payload = {"type": "nfr", "result": _plain(result.to_dict())}
+            node.user_properties.append((_PROPERTY, payload))
+
+    return UI(page, on_visit=on_visit)

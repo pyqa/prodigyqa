@@ -45,6 +45,9 @@ ui = [
 ]
 all = ["prodigyqa[ui]"]
 
+[project.scripts]
+prodigyqa = "prodigyqa.cli:main"
+
 [project.entry-points.pytest11]
 prodigyqa = "prodigyqa.plugin"
 

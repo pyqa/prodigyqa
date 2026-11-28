@@ -13,6 +13,7 @@ they change it.
 | [0005](0005-one-result-model.md) | One result model for tests, NFR checks and evals | Accepted |
 | [0006](0006-pytest-plugin-core.md) | Be a pytest plugin, not a second test runner | Accepted |
 | [0007](0007-playwright-backend.md) | Drive browsers with Playwright through pytest-playwright | Accepted |
+| [0008](0008-one-command-nfr-check.md) | Check every NFR from one page load, in one command | Accepted |
 
 ## Writing a new record
 
