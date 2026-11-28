@@ -54,6 +54,8 @@ class Thresholds:
     """MCP tool call p95 from your scenarios, warning. A loose budget for agent loops."""
     mcp_list_ms: float = 1000.0
     """Slowest MCP ``*/list`` round trip, warning. Clients list on every connection."""
+    api_response_ms: float = 1000.0
+    """Slowest API response while fuzzing, warning. Measured to the response headers."""
 
     @classmethod
     def from_mapping(cls, values: dict[str, Any]) -> Thresholds:

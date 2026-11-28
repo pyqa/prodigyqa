@@ -341,7 +341,7 @@ def build_server(project: Project | None = None) -> MCPServer:
         """Check every NFR at once and return one verdict.
 
         Covers the performance, accessibility, security and reliability of pages,
-        the MCP servers in the config, and any tests you name.
+        the MCP servers and APIs in the config, and any tests you name.
         """
         bad = [u for u in urls if not u.startswith(("http://", "https://"))]
         if bad:
@@ -350,10 +350,11 @@ def build_server(project: Project | None = None) -> MCPServer:
         args: list[str] = list(urls)
         for path in tests:
             args += ["--tests", project.test_path(path)]
-        if not args and not project.config.urls and not project.config.mcp.servers:
+        config = project.config
+        if not args and not config.urls and not config.mcp.servers and not config.api.specs:
             msg = (
-                "Nothing to check: give urls or tests, or set urls or [mcp] servers "
-                "in [tool.prodigyqa]."
+                "Nothing to check: give urls or tests, or set urls, [mcp] servers or "
+                "[api] specs in [tool.prodigyqa]."
             )
             raise ToolError(msg)
         job = Job("check", tuple(args), project.root, project.report_dir, timeout_s=timeout_s)

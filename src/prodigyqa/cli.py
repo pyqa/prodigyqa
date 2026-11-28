@@ -2,11 +2,12 @@
 
 .. code-block:: bash
 
-    prodigyqa check https://staging.example.com/        # check a page
-    prodigyqa check --tests tests/                      # run tests, check pages they open
-    prodigyqa check https://example.com --tests tests/  # both, one report
-    prodigyqa check --mcp "uv run python server.py"     # test an MCP server
-    prodigyqa mcp                                       # serve prodigyqa to a coding agent
+    prodigyqa check https://staging.example.com/             # check a page
+    prodigyqa check --tests tests/                           # run tests, check pages they open
+    prodigyqa check https://example.com --tests tests/       # both, one report
+    prodigyqa check --mcp "uv run python server.py"          # test an MCP server
+    prodigyqa check --api http://localhost:8000/openapi.json # fuzz an API from its spec
+    prodigyqa mcp                                            # serve prodigyqa to a coding agent
 
 Exit codes: 0 passed (or passed with warnings), 1 failed, 2 usage or setup
 problem, 3 internal error. ``--json`` prints the results for scripts and agents.
@@ -63,6 +64,12 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         metavar="TARGET",
         help="Test an MCP server: a URL (Streamable HTTP) or a command (stdio). Repeatable.",
+    )
+    check.add_argument(
+        "--api",
+        action="append",
+        metavar="SPEC",
+        help="Fuzz an API from its OpenAPI or GraphQL spec: a URL or a file. Repeatable.",
     )
     check.add_argument(
         "--update-contract",
@@ -159,9 +166,10 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     urls = list(args.urls or config.urls)
     tests = list(args.tests or [])
     servers = list(args.mcp or config.mcp.servers)
-    if not urls and not tests and not servers:
+    specs = list(args.api or config.api.specs)
+    if not urls and not tests and not servers and not specs:
         err.write(
-            "Nothing to check. Give a URL, --tests PATH or --mcp TARGET, "
+            "Nothing to check. Give a URL, --tests PATH, --mcp TARGET or --api SPEC, "
             "or set urls in [tool.prodigyqa].\n"
             "Example: prodigyqa check https://example.com\n"
         )
@@ -178,16 +186,23 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         # Servers listed in the config run from the config file's directory.
         cwd = None if args.mcp else config.base
         checks.extend(check_targets(servers, config, update_contract=args.update_contract, cwd=cwd))
+    if specs and not tests:
+        from prodigyqa.api.run import check_apis
+
+        # Spec files typed here are relative to where you are; ones in the config, to it.
+        base = Path.cwd() if args.api else config.base
+        checks.extend(check_apis(specs, config.api, config.thresholds, cwd=base))
 
     if tests:
         # The plugin checks the servers, so the mcp_server fixture in the tests uses them too.
         # Servers from the config are picked up by --qa-nfr; only pass the ones typed here.
         extra = [f"--qa-mcp={server}" for server in args.mcp or []]
+        extra += [f"--qa-api={spec}" for spec in args.api or []]
         if args.update_contract:
             extra.append("--qa-update-contract")
         run = _run_tests(tests, checks, profile, quiet=args.json, extra=extra)
     else:
-        run = Run(target=" ".join([*urls, *servers]), profile=profile)
+        run = Run(target=" ".join([*urls, *servers, *specs]), profile=profile)
         run.add(*checks, *(planned_checks(run.target) if urls else []))
         run.finish()
     files = write_report(run, Path(report))

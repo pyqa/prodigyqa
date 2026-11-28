@@ -86,6 +86,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "it to the mcp_server fixture. Repeatable.",
     )
     group.addoption(
+        "--qa-api",
+        action="append",
+        metavar="SPEC",
+        default=None,
+        help="Fuzz the API this OpenAPI or GraphQL spec describes, with the settings in "
+        "[tool.prodigyqa.api]. Repeatable.",
+    )
+    group.addoption(
         "--qa-update-contract",
         action="store_true",
         default=False,
@@ -119,6 +127,22 @@ def mcp_targets(config: pytest.Config) -> tuple[list[str], Path | None]:
     if settings is not None and settings.mcp.servers:
         return list(settings.mcp.servers), settings.base
     return [], None
+
+
+def api_specs(config: pytest.Config) -> tuple[list[str], Path]:
+    """The API specs to fuzz, and the folder their file paths are relative to.
+
+    ``--qa-api`` wins and is read from the current directory; then ``specs`` in
+    [tool.prodigyqa.api], read from the config file's folder, but only when
+    ``--qa-nfr`` is on.
+    """
+    option = config.getoption("--qa-api")
+    if option:
+        return list(option), Path.cwd()
+    settings = config.stash.get(CONFIG_KEY, None)
+    if settings is not None and settings.api.specs and nfr_enabled(config):
+        return list(settings.api.specs), settings.base
+    return [], Path.cwd()
 
 
 def mcp_gated(config: pytest.Config) -> bool:
@@ -295,6 +319,7 @@ class _Recorder:
         if self.pages or nfr_enabled(self.config):
             self.run.add(*planned_checks(self.run.target))
         self._check_mcp_servers()
+        self._fuzz_apis()
         self.run.finish()
         directory = _option(self.config, "report")
         if directory:
@@ -325,6 +350,15 @@ class _Recorder:
                     message=str(exc),
                 )
             )
+
+    def _fuzz_apis(self) -> None:
+        specs, cwd = api_specs(self.config)
+        if not specs:
+            return
+        from prodigyqa.api.run import check_apis
+
+        settings = self.config.stash.get(CONFIG_KEY, None) or Config()
+        self.run.add(*check_apis(specs, settings.api, settings.thresholds, cwd=cwd))
 
     def pytest_terminal_summary(self, terminalreporter: TerminalReporter) -> None:
         """Print one line: the verdict, what needs attention, and where the report is."""

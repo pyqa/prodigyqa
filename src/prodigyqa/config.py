@@ -15,6 +15,9 @@ need one, it lives next to your other tool settings:
     [tool.prodigyqa.mcp]
     servers = ["uv run python server.py"]
 
+    [tool.prodigyqa.api]
+    specs = ["https://staging.example.com/openapi.json"]
+
 A ``prodigyqa.toml`` file takes the same keys without the ``[tool.prodigyqa]``
 prefix, and wins over ``pyproject.toml`` when both exist.
 """
@@ -28,8 +31,10 @@ from typing import Any
 
 from prodigyqa.nfr.checks import Thresholds
 
-_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp"}
+_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api"}
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
+_API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 DEFAULT_SCENARIOS = "mcp-scenarios.toml"
 
 
@@ -58,6 +63,40 @@ class MCPConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class APIConfig:
+    """Settings for API fuzzing, from ``[tool.prodigyqa.api]``.
+
+    Attributes:
+        specs: OpenAPI or GraphQL specs to fuzz: URLs, or paths relative to the config.
+        base_url: Where the API is, when a spec is a file or names another server.
+        app: A Python WSGI or ASGI app as ``module:attribute``, tested in-process
+            with no server. Specs are then paths on the app, like ``/openapi.json``.
+        methods: HTTP methods to send. Only safe ones by default, so fuzzing never
+            creates, changes or deletes data unless you allow it. ``["*"]`` allows all.
+        headers: Headers for every request. Write secrets as ``${NAME}`` so the
+            value comes from your environment, never from the config.
+        examples: Generated cases per operation and phase.
+        max_time_s: Keep fuzzing each spec for this many seconds. Unset, the run
+            stops once the examples are done, which takes seconds on most APIs.
+        ignore: Failure codes to leave out, such as ``"ST103"``.
+    """
+
+    specs: tuple[str, ...] = ()
+    base_url: str = ""
+    app: str = ""
+    methods: tuple[str, ...] = SAFE_METHODS
+    headers: tuple[tuple[str, str], ...] = ()
+    examples: int = 50
+    max_time_s: float | None = None
+    ignore: tuple[str, ...] = ()
+
+    @property
+    def all_methods(self) -> bool:
+        """Whether every method, including the ones that change data, may be sent."""
+        return "*" in self.methods
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
     """Settings after defaults are applied."""
 
@@ -67,6 +106,7 @@ class Config:
     thresholds: Thresholds = field(default_factory=Thresholds)
     locators: tuple[str, ...] = ()
     mcp: MCPConfig = field(default_factory=MCPConfig)
+    api: APIConfig = field(default_factory=APIConfig)
     source: Path | None = None
 
     @property
@@ -135,6 +175,48 @@ def _mcp(raw: Any, path: Path) -> MCPConfig:
     )
 
 
+def _api(raw: Any, path: Path) -> APIConfig:
+    if not isinstance(raw, dict):
+        msg = f"{path}: api must be a table, like [tool.prodigyqa.api]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _API_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown api key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_API_KEYS))}."
+        )
+        raise ConfigError(msg)
+    headers = raw.get("headers", {})
+    if not isinstance(headers, dict) or not all(isinstance(v, str) for v in headers.values()):
+        msg = (
+            f"{path}: api.headers must be a table of strings, "
+            'like { Authorization = "Bearer ${API_TOKEN}" }.'
+        )
+        raise ConfigError(msg)
+    methods = tuple(
+        m.upper() for m in _strings(raw.get("methods", list(SAFE_METHODS)), "api.methods", path)
+    )
+    examples, max_time = raw.get("examples", 50), raw.get("max_time_s")
+    if not isinstance(examples, int) or isinstance(examples, bool) or examples < 1:
+        msg = f"{path}: api.examples must be a whole number of at least 1."
+        raise ConfigError(msg)
+    if max_time is not None and (
+        not isinstance(max_time, int | float) or isinstance(max_time, bool) or max_time < 1
+    ):
+        msg = f"{path}: api.max_time_s must be a number of seconds, at least 1."
+        raise ConfigError(msg)
+    return APIConfig(
+        specs=_strings(raw.get("specs", []), "api.specs", path),
+        base_url=str(raw.get("base_url", "")),
+        app=str(raw.get("app", "")),
+        methods=methods,
+        headers=tuple(sorted(headers.items())),
+        examples=examples,
+        max_time_s=None if max_time is None else float(max_time),
+        ignore=tuple(c.upper() for c in _strings(raw.get("ignore", []), "api.ignore", path)),
+    )
+
+
 def load_config(start: Path | None = None) -> Config:
     """Load the nearest config, or the defaults when there is none."""
     path = find_config_file((start or Path.cwd()).resolve())
@@ -167,5 +249,6 @@ def load_config(start: Path | None = None) -> Config:
         thresholds=thresholds,
         locators=_strings(table.get("locators", []), "locators", path),
         mcp=_mcp(table.get("mcp", {}), path),
+        api=_api(table.get("api", {}), path),
         source=path,
     )
