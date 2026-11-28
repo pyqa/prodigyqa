@@ -18,6 +18,18 @@ All notable changes are recorded here. The format follows
   `broken-links` check (broken links on your site fail, on others warn) and a
   non-gating `spelling` check in the new `content` category, with the new
   `crawl` extra. Replaces 1.x `Spider` and `SpellChecker` (ADR 0017).
+- Observability: every page checked gets an `observability` check that warns
+  when the page or its own API returns no request id, or its API calls send no
+  `traceparent` (ADR 0018).
+- AI cost: with `--qa-nfr`, calls tests make to model APIs through httpx or
+  requests are metered (provider, model, tokens; never prompts). The run gets
+  an `ai-cost` check with totals, held to `budget_usd` and `tokens_per_test`
+  in `[tool.prodigyqa.ai]`. Pages that call a model API from the browser fail
+  their own `ai-cost` check (ADR 0018).
+
+### Changed
+
+- The observability and AI-cost checks no longer show as skipped and planned.
 
 ## [2.0.0] - 2026-11-28
 

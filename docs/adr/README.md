@@ -23,6 +23,7 @@ they change it.
 | [0015](0015-project-file-checks.md) | Check the project's files with built-in, precise rules and the OSV API | Accepted |
 | [0016](0016-data-comparison.md) | Compare data files with one function and no new dependency | Accepted |
 | [0017](0017-site-crawl.md) | Crawl a site through the NFR check, with built-in link and spelling checks | Accepted |
+| [0018](0018-observability-and-ai-cost.md) | Check observability from the page load, and meter AI cost in the tests | Accepted |
 
 ## Writing a new record
 

@@ -156,7 +156,7 @@ def test_page_checks_keep_the_worst_result_per_page(pytester: pytest.Pytester) -
         "test_page_checks_keep_the_worst_result_per_page.py::test_first_visit",
         "test_page_checks_keep_the_worst_result_per_page.py::test_second_visit",
     ]
-    assert {c["name"] for c in data["checks"]} >= {"observability", "visual", "ai-cost"}
+    assert {c["name"] for c in data["checks"]} >= {"visual"}
 
 
 def test_qa_nfr_flag_and_ini(pytester: pytest.Pytester) -> None:

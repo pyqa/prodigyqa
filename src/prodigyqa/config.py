@@ -47,10 +47,12 @@ _KEYS = {
     "code",
     "data",
     "crawl",
+    "ai",
 }
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
 _CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
 _API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
+_AI_KEYS = {"budget_usd", "tokens_per_test", "prices", "hosts"}
 _CRAWL_KEYS = {"max_pages", "words", "exclude", "external"}
 _DATA_KEYS = {"expected", "actual", "key", "ignore", "tolerance", "sheet"}
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
@@ -143,6 +145,35 @@ class CodeConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class ModelPrice:
+    """What a model costs, in USD per million tokens.
+
+    ``model`` matches by prefix, so ``"gpt-5-mini"`` also prices dated versions.
+    """
+
+    model: str
+    input: float
+    output: float
+
+
+@dataclass(frozen=True, slots=True)
+class AIConfig:
+    """Budgets for the model calls tests make, from ``[tool.prodigyqa.ai]``.
+
+    Attributes:
+        budget_usd: The most the whole run may spend; over it fails. Needs ``prices``.
+        tokens_per_test: Tokens one test may use before it warns.
+        prices: What each model costs, since prices change and differ by plan.
+        hosts: Your own model gateways, read as OpenAI-compatible APIs.
+    """
+
+    budget_usd: float | None = None
+    tokens_per_test: int | None = None
+    prices: tuple[ModelPrice, ...] = ()
+    hosts: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class CrawlConfig:
     """Settings for crawling, from ``[tool.prodigyqa.crawl]``.
 
@@ -200,6 +231,7 @@ class Config:
     code: CodeConfig = field(default_factory=CodeConfig)
     data: tuple[DataPair, ...] = ()
     crawl: CrawlConfig = field(default_factory=CrawlConfig)
+    ai: AIConfig = field(default_factory=AIConfig)
     source: Path | None = None
 
     @property
@@ -325,6 +357,66 @@ def _code(raw: Any, path: Path) -> CodeConfig:
     return CodeConfig(**values)
 
 
+def _number(value: Any, key: str, path: Path) -> float:
+    if isinstance(value, int | float) and not isinstance(value, bool) and value >= 0:
+        return float(value)
+    msg = f"{path}: {key} must be a number of at least 0."
+    raise ConfigError(msg)
+
+
+def _ai(raw: Any, path: Path) -> AIConfig:
+    if raw is None:
+        return AIConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: ai must be a table, like [tool.prodigyqa.ai]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _AI_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown ai key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_AI_KEYS))}."
+        )
+        raise ConfigError(msg)
+    prices_raw = raw.get("prices", {})
+    if not isinstance(prices_raw, dict):
+        msg = (
+            f"{path}: ai.prices must be a table of models, like "
+            '{ "gpt-5-mini" = { input = 0.25, output = 2.0 } }.'
+        )
+        raise ConfigError(msg)
+    prices = []
+    for model, price in prices_raw.items():
+        if not isinstance(price, dict) or set(price) != {"input", "output"}:
+            msg = (
+                f"{path}: ai.prices.{model} must have input and output, in USD per million "
+                f"tokens, like {{ input = 0.25, output = 2.0 }}."
+            )
+            raise ConfigError(msg)
+        prices.append(
+            ModelPrice(
+                model,
+                _number(price["input"], f"ai.prices.{model}.input", path),
+                _number(price["output"], f"ai.prices.{model}.output", path),
+            )
+        )
+    budget = raw.get("budget_usd")
+    tokens = raw.get("tokens_per_test")
+    if tokens is not None and (
+        not isinstance(tokens, int) or isinstance(tokens, bool) or tokens < 1
+    ):
+        msg = f"{path}: ai.tokens_per_test must be a whole number of at least 1."
+        raise ConfigError(msg)
+    if budget is not None and not prices:
+        msg = f"{path}: ai.budget_usd needs ai.prices, so prodigyqa knows what each call costs."
+        raise ConfigError(msg)
+    return AIConfig(
+        budget_usd=None if budget is None else _number(budget, "ai.budget_usd", path),
+        tokens_per_test=tokens,
+        prices=tuple(prices),
+        hosts=_strings(raw.get("hosts", []), "ai.hosts", path),
+    )
+
+
 def _crawl(raw: Any, path: Path) -> CrawlConfig:
     if raw is None:
         return CrawlConfig()
@@ -429,5 +521,6 @@ def load_config(start: Path | None = None) -> Config:
         code=_code(table.get("code", {}), path),
         data=_data(table.get("data", []), path),
         crawl=_crawl(table.get("crawl"), path),
+        ai=_ai(table.get("ai"), path),
         source=path,
     )

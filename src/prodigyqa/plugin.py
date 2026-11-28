@@ -14,6 +14,7 @@ report without extra setup.
 
 from __future__ import annotations
 
+import contextlib
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from prodigyqa.ai import meter
 from prodigyqa.config import Config, ConfigError, load_config
 from prodigyqa.nfr.checks import Thresholds, planned_checks
 from prodigyqa.report import ReportFiles, write_report
@@ -184,8 +186,40 @@ def pytest_configure(config: pytest.Config) -> None:
     target = " ".join(str(a) for a in config.args) if config.args else str(config.rootpath)
     run = Run(target=target, profile=profile)
     config.stash[RUN_KEY] = run
+    if nfr_enabled(config):
+        settings = config.stash.get(CONFIG_KEY, None) or Config()
+        meter.install(settings.ai.hosts)
     if not _is_xdist_worker(config):
         config.pluginmanager.register(_Recorder(config, run), "prodigyqa-recorder")
+
+
+def _metered(item: pytest.Item) -> Iterator[None]:
+    """Record the model API calls made in this phase of the test on the test itself."""
+    with meter.recording() as calls:
+        try:
+            yield
+        finally:
+            if calls:
+                payload = {"type": "ai", "calls": [c.to_dict() for c in calls]}
+                item.user_properties.append((_PROPERTY, payload))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item: pytest.Item) -> Iterator[None]:
+    """Meter model calls in fixtures, when the NFR checks are on."""
+    if not nfr_enabled(item.config):
+        return (yield)
+    with contextlib.contextmanager(_metered)(item):
+        return (yield)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item: pytest.Item) -> Iterator[None]:
+    """Meter model calls in the test, when the NFR checks are on."""
+    if not nfr_enabled(item.config):
+        return (yield)
+    with contextlib.contextmanager(_metered)(item):
+        return (yield)
 
 
 @dataclass
@@ -225,6 +259,7 @@ class _Recorder:
         self.outcomes: dict[str, _Outcome] = {}
         self.pages: dict[tuple[str, str], CheckResult] = {}
         self.visited_by: dict[tuple[str, str], list[str]] = {}
+        self.ai_calls: dict[str, list[meter.AICall]] = {}
 
     def pytest_collectreport(self, report: pytest.CollectReport) -> None:
         """Record a file that can't be collected, such as one with an import error."""
@@ -293,6 +328,9 @@ class _Recorder:
         )
         for payload in _payloads(report, "nfr"):
             self._merge_page_check(CheckResult.from_dict(payload["result"]), report.nodeid)
+        calls = [meter.AICall.from_dict(c) for p in _payloads(report, "ai") for c in p["calls"]]
+        if calls:
+            self.ai_calls.setdefault(report.nodeid, []).extend(calls)
 
     def _merge_page_check(self, check: CheckResult, nodeid: str) -> None:
         """Keep one result per check and page: the worst any test saw."""
@@ -321,6 +359,7 @@ class _Recorder:
         self._check_mcp_servers()
         self._fuzz_apis()
         self._compare_data()
+        self._count_ai_cost()
         self.run.finish()
         directory = _option(self.config, "report")
         if directory:
@@ -369,6 +408,17 @@ class _Recorder:
         from prodigyqa.data import check_data
 
         self.run.add(*check_data(settings.data, settings.base))
+
+    def _count_ai_cost(self) -> None:
+        """Add the run's ai-cost check, when any test called a model API."""
+        if not self.ai_calls:
+            return
+        from prodigyqa.ai.check import check_ai_cost
+
+        settings = self.config.stash.get(CONFIG_KEY, None) or Config()
+        result = check_ai_cost(self.ai_calls, settings.ai, target=self.run.target)
+        if result is not None:
+            self.run.add(result)
 
     def pytest_terminal_summary(self, terminalreporter: TerminalReporter) -> None:
         """Print one line: the verdict, what needs attention, and where the report is."""

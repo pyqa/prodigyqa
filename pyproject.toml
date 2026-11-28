@@ -87,6 +87,8 @@ dev = [
     "mcp>=2.3",
     "schemathesis>=4.34",
     "pyspellchecker>=0.9.1",
+    # So the AI metering tests can drive httpx, which the model SDKs use.
+    "httpx>=0.28.1",
 ]
 docs = [
     "zensical>=0.1.4",

@@ -23,6 +23,9 @@ def test_a_clean_local_page_passes_the_gates(site_url: str) -> None:
     assert statuses["reliability"] is Status.PASSED
     # The test server sends no security headers, so that check warns.
     assert statuses["security"] is Status.WARNED
+    # Nor a request id, so a failure couldn't be found in its logs.
+    assert statuses["observability"] is Status.WARNED
+    assert statuses["ai-cost"] is Status.PASSED
 
 
 def test_a_broken_page_fails_with_findings(site_url: str) -> None:

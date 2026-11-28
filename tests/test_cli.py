@@ -95,7 +95,7 @@ def test_json_output_is_the_results_file(
     assert cli.main(["check", "https://a.example/", "--json", "--report", "out"]) == cli.EXIT_OK
     data = json.loads(capsys.readouterr().out)
     assert data["verdict"] == "passed"
-    assert {c["category"] for c in data["checks"]} >= {"accessibility", "observability"}
+    assert {c["category"] for c in data["checks"]} >= {"accessibility", "visual"}
     assert (project / "out" / "results.json").is_file()
 
 

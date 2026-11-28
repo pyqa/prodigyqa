@@ -44,6 +44,11 @@ max_pages = 25
 words = ["Acme"]         # words the spelling check accepts, or .txt files of them
 exclude = ["/admin/*"]   # pages not to visit or follow
 
+[tool.prodigyqa.ai]      # see "AI cost"
+budget_usd = 0.50        # what the tests may spend on model calls; needs prices
+tokens_per_test = 20000
+prices = { "gpt-5-mini" = { input = 0.25, output = 2.00 } }   # USD per million tokens
+
 [[tool.prodigyqa.data]]  # see "Comparing data"; one table per pair
 expected = "tests/golden/orders.csv"
 actual = "out/orders.csv"

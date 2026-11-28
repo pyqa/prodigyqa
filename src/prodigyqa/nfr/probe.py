@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
+from prodigyqa.ai.providers import provider_of
 from prodigyqa.nfr.checks import WCAG_TAGS
 from prodigyqa.nfr.visit import (
     CookieInfo,
@@ -18,6 +19,8 @@ from prodigyqa.nfr.visit import (
     RequestIssue,
     keep_security_headers,
     redact_url,
+    request_ids,
+    same_site,
 )
 
 if TYPE_CHECKING:
@@ -57,6 +60,8 @@ _TIMINGS_JS = """
   }, 100);
 })
 """
+
+_API_TYPES = {"fetch", "xhr"}
 
 _AXE_RUN_JS = "(options) => axe.run(document, options)"
 
@@ -110,6 +115,16 @@ class PageProbe:
         self._errors: list[str] = []
         self._issues: list[RequestIssue] = []
         self._document_url = ""
+        self._api_calls = 0
+        self._traced_calls = 0
+        self._identified_calls = 0
+        self._ai_calls: dict[str, int] = {}
+
+    def _own_api(self, request: Request) -> bool:
+        if request.resource_type not in _API_TYPES:
+            return False
+        page_host = urlsplit(self._document_url).hostname or ""
+        return same_site(urlsplit(request.url).hostname or "", page_host)
 
     def _add(self, items: list[Any], item: Any) -> None:
         if len(items) < _MAX_EVENTS:
@@ -120,6 +135,13 @@ class PageProbe:
             self._reset()
             self._document_url = request.url
             return
+        host = urlsplit(request.url).hostname or ""
+        if provider_of(host) is not None:
+            self._ai_calls[host] = self._ai_calls.get(host, 0) + 1
+        elif self._own_api(request):
+            self._api_calls += 1
+            if "traceparent" in {k.lower() for k in request.headers}:
+                self._traced_calls += 1
         if (
             urlsplit(self._document_url).scheme == "https"
             and urlsplit(request.url).scheme == "http"
@@ -130,6 +152,8 @@ class PageProbe:
             )
 
     def _on_response(self, response: Response) -> None:
+        if self._own_api(response.request) and request_ids(response.headers):
+            self._identified_calls += 1
         if response.status >= 400:
             request = response.request
             if _is_document(request, self._page):
@@ -167,10 +191,13 @@ class PageProbe:
         page = self._page
         url = redact_url(self._document_url or page.url)
         headers: dict[str, str] = {}
+        ids: list[str] = []
         status: int | None = None
         if response is not None:
             status = response.status
-            headers = keep_security_headers(response.all_headers())
+            every = response.all_headers()
+            headers = keep_security_headers(every)
+            ids = request_ids(every)
         timings = {k: float(v) for k, v in page.evaluate(_TIMINGS_JS).items()}
         cookies = [
             CookieInfo(
@@ -194,6 +221,11 @@ class PageProbe:
             request_issues=list(self._issues),
             axe=axe,
             axe_error=axe_error,
+            request_ids=ids,
+            api_calls=self._api_calls,
+            traced_calls=self._traced_calls,
+            identified_calls=self._identified_calls,
+            ai_calls=dict(self._ai_calls),
         )
 
     def _run_axe(self) -> tuple[dict[str, Any] | None, str | None]:

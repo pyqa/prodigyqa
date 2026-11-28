@@ -20,7 +20,7 @@ from importlib.metadata import entry_points
 from typing import Any
 
 from prodigyqa.nfr.visit import PageVisit
-from prodigyqa.results import Category, CheckResult, Finding, Severity, Status
+from prodigyqa.results import Category, CheckResult, Evidence, Finding, Severity, Status
 
 CheckFn = Callable[[PageVisit, "Thresholds"], CheckResult]
 """What a check is: evidence and thresholds in, one result out."""
@@ -379,21 +379,116 @@ def check_reliability(visit: PageVisit, limits: Thresholds) -> CheckResult:
     )
 
 
+_TRACE_CONTEXT_URL = "https://www.w3.org/TR/trace-context/"
+
+
+def check_observability(visit: PageVisit, limits: Thresholds) -> CheckResult:
+    """Warn when a failure on this page couldn't be found in your logs or traces.
+
+    Looks for a request id on the page's response and its own API calls, and a
+    W3C ``traceparent`` on those calls. Never fails: it is advice, not a gate.
+    """
+    findings: list[Finding] = []
+    if visit.status is not None and not visit.request_ids:
+        findings.append(
+            Finding(
+                "no-request-id",
+                "The page's response has no request id header.",
+                Severity.MODERATE,
+                hint=(
+                    "Return one, such as traceresponse or X-Request-ID, from your server or "
+                    "gateway, so a failure a user reports can be found in your logs."
+                ),
+            )
+        )
+    if visit.api_calls and not visit.identified_calls:
+        findings.append(
+            Finding(
+                "api-no-request-id",
+                f"None of the page's {visit.api_calls} call(s) to its own API returned a "
+                "request id header.",
+                Severity.MODERATE,
+                hint="Return traceresponse or X-Request-ID from the API too.",
+            )
+        )
+    if visit.api_calls and not visit.traced_calls:
+        findings.append(
+            Finding(
+                "no-trace-context",
+                f"None of the page's {visit.api_calls} call(s) to its own API sent a "
+                "traceparent header, so a slow call can't be followed from browser to server.",
+                Severity.MINOR,
+                hint="Add OpenTelemetry's browser fetch instrumentation, or your APM's agent.",
+                help_url=_TRACE_CONTEXT_URL,
+            )
+        )
+    result = _result(
+        "observability",
+        Category.OBSERVABILITY,
+        visit,
+        findings,
+        fail_at=Severity.CRITICAL,
+        ok_message=(
+            "Requests can be traced: request ids returned, trace context sent."
+            if visit.api_calls
+            else "The page's response carries a request id."
+        ),
+        metrics={
+            "api_calls": float(visit.api_calls),
+            "traced_calls": float(visit.traced_calls),
+            "identified_calls": float(visit.identified_calls),
+        },
+        hint="Make each request findable in your logs and traces.",
+    )
+    result.gate = False
+    if visit.request_ids:
+        result.evidence.append(Evidence("note", "request id headers", data=list(visit.request_ids)))
+    return result
+
+
+def check_ai_calls(visit: PageVisit, limits: Thresholds) -> CheckResult:
+    """Fail when the page calls a model API straight from the browser.
+
+    A browser can only call one with the API key, so every visitor gets the key
+    and can spend on it.
+    """
+    findings = [
+        Finding(
+            "ai-key-in-browser",
+            f"The page calls {host} from the browser ({count} time(s)).",
+            Severity.SERIOUS,
+            hint=(
+                "The key ships to every visitor, who can spend on it. "
+                "Call the model from your server and send the page the answer."
+            ),
+            where=host,
+        )
+        for host, count in sorted(visit.ai_calls.items())
+    ]
+    return _result(
+        "ai-cost",
+        Category.AI_COST,
+        visit,
+        findings,
+        fail_at=Severity.SERIOUS,
+        ok_message="The page calls no model API from the browser.",
+        metrics={"ai_calls": float(sum(visit.ai_calls.values()))},
+    )
+
+
 BUILTIN_CHECKS: tuple[CheckFn, ...] = (
     check_performance,
     check_accessibility,
     check_security,
     check_reliability,
+    check_observability,
+    check_ai_calls,
 )
 
 
 def planned_checks(target: str) -> list[CheckResult]:
     """Say plainly which NFRs are not covered yet, instead of leaving them out."""
-    planned = (
-        (Category.OBSERVABILITY, "observability"),
-        (Category.VISUAL, "visual"),
-        (Category.AI_COST, "ai-cost"),
-    )
+    planned = ((Category.VISUAL, "visual"),)
     return [
         CheckResult(
             name,
