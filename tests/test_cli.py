@@ -89,18 +89,28 @@ def test_tests_and_urls_share_one_run(
     project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _fake_urls(monkeypatch, Status.PASSED)
-    (project / "test_x.py").write_text("def test_ok():\n    pass\n")
+    (project / "test_share.py").write_text("def test_ok():\n    pass\n")
     monkeypatch.setenv("PYTEST_ADDOPTS", "-p no:playwright -p no:cacheprovider")
-    assert cli.main(["check", "https://a.example/", "--tests", "test_x.py", "--json"]) == 0
+    assert cli.main(["check", "https://a.example/", "--tests", "test_share.py", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     names = {c["name"] for c in data["checks"]}
-    assert {"test_x.py::test_ok", "accessibility", "visual"} <= names
+    assert {"test_share.py::test_ok", "accessibility", "visual"} <= names
 
 
 def test_failing_tests_fail_the_command(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    (project / "test_x.py").write_text("def test_bad():\n    assert False\n")
+    (project / "test_bad.py").write_text("def test_bad():\n    assert False\n")
     monkeypatch.setenv("PYTEST_ADDOPTS", "-p no:playwright -p no:cacheprovider")
-    assert cli.main(["check", "--tests", "test_x.py"]) == cli.EXIT_FAILED
+    assert cli.main(["check", "--tests", "test_bad.py"]) == cli.EXIT_FAILED
+
+
+def test_an_import_error_fails_instead_of_passing_empty(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Issue 12: a test file that can't be imported must fail the run, loudly."""
+    (project / "test_broken_import.py").write_text("import not_a_real_module\n")
+    monkeypatch.setenv("PYTEST_ADDOPTS", "-p no:playwright -p no:cacheprovider")
+    assert cli.main(["check", "--tests", "test_broken_import.py"]) == cli.EXIT_FAILED
+    assert "ERRORED  test_broken_import.py" in capsys.readouterr().out
 
 
 def test_bad_test_path_is_a_usage_error(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:

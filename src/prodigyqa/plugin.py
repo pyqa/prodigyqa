@@ -25,6 +25,7 @@ from prodigyqa.config import ConfigError, load_config
 from prodigyqa.nfr.checks import Thresholds, planned_checks
 from prodigyqa.report import ReportFiles, write_report
 from prodigyqa.results import URGENCY, Category, CheckResult, Evidence, JSONValue, Run, Status
+from prodigyqa.ui.repository import LocatorFileError, Locators
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -41,6 +42,9 @@ FILES_KEY = pytest.StashKey[ReportFiles]()
 
 THRESHOLDS_KEY = pytest.StashKey[Thresholds]()
 """The NFR thresholds from ``[tool.prodigyqa.thresholds]``, or the defaults."""
+
+LOCATORS_KEY = pytest.StashKey[Locators]()
+"""Named locators from the files listed in ``locators`` in ``[tool.prodigyqa]``."""
 
 _PROPERTY = "prodigyqa"
 _MAX_TRACEBACK = 20_000
@@ -88,8 +92,12 @@ def nfr_enabled(config: pytest.Config) -> bool:
 def pytest_configure(config: pytest.Config) -> None:
     """Create the run for this session."""
     try:
-        config.stash[THRESHOLDS_KEY] = load_config(config.rootpath).thresholds
-    except ConfigError as exc:
+        settings = load_config(config.rootpath)
+        config.stash[THRESHOLDS_KEY] = settings.thresholds
+        if settings.locators:
+            base = settings.source.parent if settings.source else config.rootpath
+            config.stash[LOCATORS_KEY] = Locators.load(*settings.locators, base=base)
+    except (ConfigError, LocatorFileError) as exc:
         raise pytest.UsageError(str(exc)) from exc
     profile = _option(config, "profile") or "default"
     if profile not in _PROFILES:
@@ -139,6 +147,25 @@ class _Recorder:
         self.outcomes: dict[str, _Outcome] = {}
         self.pages: dict[tuple[str, str], CheckResult] = {}
         self.visited_by: dict[tuple[str, str], list[str]] = {}
+
+    def pytest_collectreport(self, report: pytest.CollectReport) -> None:
+        """Record a file that can't be collected, such as one with an import error."""
+        if not report.failed:
+            return
+        text = report.longreprtext
+        self.run.add(
+            CheckResult(
+                name=report.nodeid or "collecting tests",
+                category=Category.FUNCTIONAL,
+                status=Status.ERRORED,
+                target=report.nodeid,
+                message=(text.strip().splitlines() or ["collection failed"])[-1],
+                hint="The file could not be imported, so none of its tests ran.",
+                evidence=[
+                    Evidence("traceback", "traceback (collect)", data=text[-_MAX_TRACEBACK:])
+                ],
+            )
+        )
 
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
         """Fold the setup, call and teardown reports of each test into one check.
@@ -238,6 +265,13 @@ class _Recorder:
             parts.append(f"report: {files.html}")
         else:
             parts.append("add --qa-report=prodigyqa-report for the HTML report")
+        locators = self.config.stash.get(LOCATORS_KEY, None)
+        for names in locators.same_element if locators is not None else []:
+            terminalreporter.write_line(
+                f"prodigyqa: locators {', '.join(names)} find the same element; "
+                "consider keeping one.",
+                yellow=True,
+            )
         terminalreporter.write_sep(
             "-",
             " · ".join(parts),
@@ -322,8 +356,9 @@ def ui(request: pytest.FixtureRequest) -> UI:
     from prodigyqa.ui import UI
 
     page = request.getfixturevalue("page")
+    locators = request.config.stash.get(LOCATORS_KEY, None)
     if not nfr_enabled(request.config):
-        return UI(page)
+        return UI(page, locators=locators)
 
     from prodigyqa.nfr import check_page
     from prodigyqa.nfr.probe import PageProbe
@@ -337,4 +372,4 @@ def ui(request: pytest.FixtureRequest) -> UI:
             payload = {"type": "nfr", "result": _plain(result.to_dict())}
             node.user_properties.append((_PROPERTY, payload))
 
-    return UI(page, on_visit=on_visit)
+    return UI(page, on_visit=on_visit, locators=locators)

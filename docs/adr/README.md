@@ -14,6 +14,7 @@ they change it.
 | [0006](0006-pytest-plugin-core.md) | Be a pytest plugin, not a second test runner | Accepted |
 | [0007](0007-playwright-backend.md) | Drive browsers with Playwright through pytest-playwright | Accepted |
 | [0008](0008-one-command-nfr-check.md) | Check every NFR from one page load, in one command | Accepted |
+| [0009](0009-locator-files.md) | Named locators in files, with ambiguity as an error | Accepted |
 
 ## Writing a new record
 

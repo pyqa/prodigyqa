@@ -19,11 +19,21 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from prodigyqa.ui.locators import LocatorSpec, build_spec, from_legacy
+from prodigyqa.ui.repository import LocatorFileError, LocatorNotFoundError, Locators
 
 if TYPE_CHECKING:
     from playwright.sync_api import Locator, Page, Response
 
-__all__ = ["UI", "LocatorSpec", "build_spec", "from_legacy", "resolve"]
+__all__ = [
+    "UI",
+    "LocatorFileError",
+    "LocatorNotFoundError",
+    "LocatorSpec",
+    "Locators",
+    "build_spec",
+    "from_legacy",
+    "resolve",
+]
 
 VisitHook = Callable[["Page", "Response | None"], None]
 
@@ -56,9 +66,29 @@ class UI:
     lets prodigyqa run its page-level NFR checks after every :meth:`open`.
     """
 
-    def __init__(self, page: Page, *, on_visit: VisitHook | None = None) -> None:
+    def __init__(
+        self,
+        page: Page,
+        *,
+        on_visit: VisitHook | None = None,
+        locators: Mapping[str, LocatorSpec] | None = None,
+    ) -> None:
         self._page = page
         self._on_visit = on_visit
+        self._locators: Mapping[str, LocatorSpec] = locators if locators is not None else Locators()
+
+    def __getitem__(self, name: str) -> Locator:
+        """Find an element by its name in your locator files: ``ui["login.submit"]``.
+
+        Raises:
+            LocatorNotFoundError: If no locator has that name; the message suggests close ones.
+        """
+        return resolve(self._page, self._locators[name])
+
+    @property
+    def locators(self) -> Mapping[str, LocatorSpec]:
+        """The named locators loaded from ``locators`` in ``[tool.prodigyqa]``."""
+        return self._locators
 
     @property
     def page(self) -> Page:

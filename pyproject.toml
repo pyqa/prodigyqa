@@ -43,7 +43,11 @@ ui = [
     "pytest-playwright>=0.10",
     "axe-playwright-python>=0.1.9",
 ]
-all = ["prodigyqa[ui]"]
+# Locator files in YAML.
+yaml = ["pyyaml>=6.0.4"]
+# Locator files in Excel (.xlsx).
+excel = ["openpyxl>=3.1.5"]
+all = ["prodigyqa[ui,yaml,excel]"]
 
 [project.scripts]
 prodigyqa = "prodigyqa.cli:main"
@@ -65,6 +69,11 @@ dev = [
     "coverage[toml]>=7.12",
     "pytest-xdist>=3.8",
     "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+    "types-openpyxl>=3.1.5.20261122",
+    # So the YAML and Excel locator tests always run.
+    "pyyaml>=6.0.4",
+    "openpyxl>=3.1.5",
 ]
 
 [build-system]

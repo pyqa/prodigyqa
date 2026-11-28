@@ -175,3 +175,34 @@ def test_bad_project_config_is_a_usage_error(pytester: pytest.Pytester) -> None:
     result = pytester.runpytest()
     assert result.ret == pytest.ExitCode.USAGE_ERROR
     result.stderr.fnmatch_lines(["*profile must be*"])
+
+
+def test_locator_files_load_at_start_and_flag_same_element(pytester: pytest.Pytester) -> None:
+    pytester.makefile(".toml", prodigyqa='locators = ["ui.toml"]\n')
+    pytester.makefile(
+        ".toml", ui='[login]\na = { value = "email" }\nb = { by = "ID", value = "email" }\n'
+    )
+    pytester.makepyfile("def test_ok(): pass")
+    result = pytester.runpytest()
+    result.assert_outcomes(passed=1)
+    result.stdout.fnmatch_lines(["*locators login.a, login.b find the same element*"])
+
+
+def test_a_broken_locator_file_stops_the_run_with_the_reason(pytester: pytest.Pytester) -> None:
+    pytester.makefile(".toml", prodigyqa='locators = "ui.toml"\n')
+    pytester.makefile(".toml", ui='a = { label = "A", css = "#a" }\n')
+    pytester.makepyfile("def test_ok(): pass")
+    result = pytester.runpytest()
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*ui.toml: a: Give exactly one way*"])
+
+
+def test_an_import_error_is_recorded_as_an_errored_check(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile(test_broken="import not_a_real_module\n")
+    pytester.runpytest("--qa-report=out")
+    data = read_results(pytester)
+    assert data["verdict"] == "failed"
+    [check] = data["checks"]
+    assert check["name"] == "test_broken.py"
+    assert check["status"] == "errored"
+    assert "not_a_real_module" in check["message"]

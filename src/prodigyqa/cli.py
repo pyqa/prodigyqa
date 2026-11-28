@@ -88,7 +88,8 @@ def _run_tests(paths: list[str], checks: list[CheckResult], profile: str, quiet:
         code = pytest.main([*paths, "--qa-nfr", f"--qa-profile={profile}"], plugins=[bridge])
     if code == pytest.ExitCode.USAGE_ERROR:
         raise ConfigError("pytest could not start with those test paths; see its output above.")
-    if bridge.run is None or code in (pytest.ExitCode.INTERNAL_ERROR, pytest.ExitCode.INTERRUPTED):
+    # INTERRUPTED includes collection errors, which the plugin records as errored checks.
+    if bridge.run is None or code == pytest.ExitCode.INTERNAL_ERROR:
         msg = f"pytest stopped early (exit code {int(code)})."
         raise RuntimeError(msg)
     return bridge.run
