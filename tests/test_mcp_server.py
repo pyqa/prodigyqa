@@ -139,9 +139,12 @@ def test_check_refuses_what_it_cannot_check(server: Any) -> None:
     call = server.call("check", urls=["file:///etc/passwd"])
     assert not call.ok
     assert "must start with http:// or https://" in call.text
-    empty = server.call("check")
-    assert not empty.ok
-    assert "Nothing to check" in empty.text
+
+
+def test_check_with_nothing_set_up_checks_the_project_files(server: Any) -> None:
+    summary = structured(server.call("check"))
+    assert summary["counts"]["passed"] >= 1
+    assert summary["verdict"] != "failed"
 
 
 def test_the_latest_run_can_be_one_a_person_left(root: Path) -> None:

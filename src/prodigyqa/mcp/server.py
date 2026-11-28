@@ -334,6 +334,15 @@ def build_server(project: Project | None = None) -> MCPServer:
         tests: Annotated[
             list[str], Field(description="Test paths to run in the same check, if any.")
         ] = [],  # noqa: B006
+        code: Annotated[
+            bool,
+            Field(
+                description=(
+                    "Also check the project's files: config, deploy files, migrations, "
+                    "secrets and dependency vulnerabilities. Always on when nothing else is set."
+                )
+            ),
+        ] = False,
         timeout_s: Annotated[
             float, Field(gt=0, le=3600, description="Stop after this long.")
         ] = 900,
@@ -341,7 +350,8 @@ def build_server(project: Project | None = None) -> MCPServer:
         """Check every NFR at once and return one verdict.
 
         Covers the performance, accessibility, security and reliability of pages,
-        the MCP servers and APIs in the config, and any tests you name.
+        the MCP servers and APIs in the config, any tests you name, and the
+        project's own files. With nothing given or configured, it checks the files.
         """
         bad = [u for u in urls if not u.startswith(("http://", "https://"))]
         if bad:
@@ -350,13 +360,8 @@ def build_server(project: Project | None = None) -> MCPServer:
         args: list[str] = list(urls)
         for path in tests:
             args += ["--tests", project.test_path(path)]
-        config = project.config
-        if not args and not config.urls and not config.mcp.servers and not config.api.specs:
-            msg = (
-                "Nothing to check: give urls or tests, or set urls, [mcp] servers or "
-                "[api] specs in [tool.prodigyqa]."
-            )
-            raise ToolError(msg)
+        if code:
+            args += ["--code", str(project.root)]
         job = Job("check", tuple(args), project.root, project.report_dir, timeout_s=timeout_s)
         return await _summarise(project, job)
 

@@ -7,6 +7,8 @@
     prodigyqa check https://example.com --tests tests/       # both, one report
     prodigyqa check --mcp "uv run python server.py"          # test an MCP server
     prodigyqa check --api http://localhost:8000/openapi.json # fuzz an API from its spec
+    prodigyqa check --code                                   # check the project's own files
+    prodigyqa check                                          # nothing set up: same as --code
     prodigyqa mcp                                            # serve prodigyqa to a coding agent
 
 Exit codes: 0 passed (or passed with warnings), 1 failed, 2 usage or setup
@@ -70,6 +72,17 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         metavar="SPEC",
         help="Fuzz an API from its OpenAPI or GraphQL spec: a URL or a file. Repeatable.",
+    )
+    check.add_argument(
+        "--code",
+        nargs="?",
+        const=".",
+        metavar="DIR",
+        help=(
+            "Check the project's files with no app running: config, deploy files, migrations, "
+            "environments, secrets and dependency vulnerabilities. DIR defaults to here. "
+            "This is what plain 'prodigyqa check' does when nothing else is set up."
+        ),
     )
     check.add_argument(
         "--update-contract",
@@ -167,19 +180,20 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     tests = list(args.tests or [])
     servers = list(args.mcp or config.mcp.servers)
     specs = list(args.api or config.api.specs)
-    if not urls and not tests and not servers and not specs:
-        err.write(
-            "Nothing to check. Give a URL, --tests PATH, --mcp TARGET or --api SPEC, "
-            "or set urls in [tool.prodigyqa].\n"
-            "Example: prodigyqa check https://example.com\n"
-        )
-        return EXIT_USAGE
+    # With nothing else to check, check the project itself: it always exists.
+    code = args.code
+    if code is None and not urls and not tests and not servers and not specs:
+        code = str(config.base)
 
     checks: list[CheckResult] = []
+    if code is not None:
+        from prodigyqa.code import check_code
+
+        checks.extend(check_code(Path(code), config.code))
     if urls:
         from prodigyqa.nfr.browse import check_urls
 
-        checks = check_urls(urls, config.thresholds, browser=args.browser)
+        checks.extend(check_urls(urls, config.thresholds, browser=args.browser))
     if servers and not tests:
         from prodigyqa.mcp.run import check_targets
 
@@ -202,7 +216,8 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
             extra.append("--qa-update-contract")
         run = _run_tests(tests, checks, profile, quiet=args.json, extra=extra)
     else:
-        run = Run(target=" ".join([*urls, *servers, *specs]), profile=profile)
+        target = " ".join([*urls, *servers, *specs]) or str(Path(code or ".").resolve())
+        run = Run(target=target, profile=profile)
         run.add(*checks, *(planned_checks(run.target) if urls else []))
         run.finish()
     files = write_report(run, Path(report))

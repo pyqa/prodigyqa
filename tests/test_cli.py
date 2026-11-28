@@ -40,11 +40,26 @@ def _fake_urls(monkeypatch: pytest.MonkeyPatch, status: Status) -> list[Any]:
     return seen
 
 
-def test_nothing_to_check_is_a_usage_error(
+def test_with_nothing_set_up_it_checks_the_project_files(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.main(["check"]) == cli.EXIT_USAGE
-    assert "Nothing to check" in capsys.readouterr().err
+    (project / "settings.json").write_text('{"a": 1, "a": 2}', encoding="utf-8")
+    assert cli.main(["check"]) == cli.EXIT_FAILED
+    out = capsys.readouterr().out
+    assert "FAILED   config-files" in out
+    assert "SKIPPED" not in out  # skipped checks don't need attention
+    assert (project / "prodigyqa-report" / "results.json").is_file()
+
+
+def test_code_runs_beside_other_checks_only_when_asked(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "settings.json").write_text("{", encoding="utf-8")
+    _fake_urls(monkeypatch, Status.PASSED)
+    assert cli.main(["check", "https://a.example/"]) == cli.EXIT_OK
+    assert "config-files" not in capsys.readouterr().out
+    assert cli.main(["check", "https://a.example/", "--code"]) == cli.EXIT_FAILED
+    assert "config-files" in capsys.readouterr().out
 
 
 def test_url_check_writes_one_report_and_prints_what_needs_attention(

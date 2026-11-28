@@ -21,6 +21,14 @@ All notable changes are recorded here. The format follows
   latency, conformance), each finding with a `curl` line. Only safe methods by
   default, `${NAME}` credentials kept off the command line, and in-process
   WSGI or ASGI apps. Needs the new `api` extra (ADR 0014).
+- Project checks with no app running: `prodigyqa check --code [DIR]`, and
+  plain `prodigyqa check` when nothing else is set up, read the project's own
+  files for config that doesn't parse or has duplicate keys, Kubernetes and
+  Dockerfile risks (no limits or probes, floating tags, root, privileged),
+  migrations that drop data, test or staging config pointing at production,
+  committed credentials, and locked dependencies with known vulnerabilities
+  (from the OSV database). Settings go in `[tool.prodigyqa.code]`; the new
+  `code` extra adds YAML (ADR 0015).
 - `prodigyqa mcp`: prodigyqa as an MCP server for coding agents, with
   `run_tests`, `check`, `list_failures` and `get_failure` (ADR 0013).
 - An executor interface (start, run, collect, stop) with a local executor that

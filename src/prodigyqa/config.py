@@ -31,8 +31,9 @@ from typing import Any
 
 from prodigyqa.nfr.checks import Thresholds
 
-_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api"}
+_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api", "code"}
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
+_CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
 _API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 DEFAULT_SCENARIOS = "mcp-scenarios.toml"
@@ -97,6 +98,33 @@ class APIConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class CodeConfig:
+    """Settings for the checks that read the project, from ``[tool.prodigyqa.code]``.
+
+    Every key is optional: the checks run with no config at all.
+
+    Attributes:
+        exclude: Glob patterns of files to leave out, like ``"tests/fixtures/*"``.
+        ignore: Rule ids or advisory ids to leave out, like ``"floating-image"``
+            or ``"GHSA-xxxx-xxxx-xxxx"``, for a known false positive.
+        skip: Whole checks to leave out, like ``"deploy-files"``.
+        allow_destructive: Migration files allowed to drop data, for a contract
+            step you have planned.
+        live_markers: Text that only ever appears in production settings, such as
+            your live database host. Test and staging config that contains it fails.
+        ignore_hosts: Hosts that look like production but aren't, such as a
+            shared read-only service.
+    """
+
+    exclude: tuple[str, ...] = ()
+    ignore: tuple[str, ...] = ()
+    skip: tuple[str, ...] = ()
+    allow_destructive: tuple[str, ...] = ()
+    live_markers: tuple[str, ...] = ()
+    ignore_hosts: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
     """Settings after defaults are applied."""
 
@@ -107,6 +135,7 @@ class Config:
     locators: tuple[str, ...] = ()
     mcp: MCPConfig = field(default_factory=MCPConfig)
     api: APIConfig = field(default_factory=APIConfig)
+    code: CodeConfig = field(default_factory=CodeConfig)
     source: Path | None = None
 
     @property
@@ -217,6 +246,21 @@ def _api(raw: Any, path: Path) -> APIConfig:
     )
 
 
+def _code(raw: Any, path: Path) -> CodeConfig:
+    if not isinstance(raw, dict):
+        msg = f"{path}: code must be a table, like [tool.prodigyqa.code]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _CODE_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown code key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_CODE_KEYS))}."
+        )
+        raise ConfigError(msg)
+    values = {key: _strings(raw.get(key, []), f"code.{key}", path) for key in _CODE_KEYS}
+    return CodeConfig(**values)
+
+
 def load_config(start: Path | None = None) -> Config:
     """Load the nearest config, or the defaults when there is none."""
     path = find_config_file((start or Path.cwd()).resolve())
@@ -250,5 +294,6 @@ def load_config(start: Path | None = None) -> Config:
         locators=_strings(table.get("locators", []), "locators", path),
         mcp=_mcp(table.get("mcp", {}), path),
         api=_api(table.get("api", {}), path),
+        code=_code(table.get("code", {}), path),
         source=path,
     )

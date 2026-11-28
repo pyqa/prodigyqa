@@ -35,6 +35,13 @@ that use prodigyqa to test someone else's project. Humans: see
   add the code to `ignore` to make a run pass unless the person asked. Write
   credentials as `${NAME}` in `headers`, never as values. Don't set
   `methods = ["*"]` against an environment you can't reset.
+- Project files, no app needed: `prodigyqa check --code --json`, or plain
+  `prodigyqa check` when nothing else is configured. A `secrets` finding
+  means rotate the key, then remove it; never add `prodigyqa:allow` to a real
+  credential. A `migration-safety` failure means split the change (expand,
+  then contract); add the file to `allow_destructive` only when the person
+  says the drop is intended. Fix `dependency-vulnerabilities` by upgrading to
+  the fixed version in the hint and updating the lock file.
 - If the `prodigyqa` MCP server is connected (`prodigyqa mcp`), use its
   `run_tests` after each change and `get_failure` to read why a check failed,
   instead of parsing terminal output. Call `check` before you say you're done.
@@ -70,6 +77,10 @@ All of these must pass before you commit. Coverage floor is 90%.
 - `src/prodigyqa/api/`: `checks.py` (Schemathesis's JSON and JUnit reports
   to four pure checks) and `run.py` (builds the command and runs it).
   `tests/apis/shop.py` is a small API with known bugs for its tests.
+- `src/prodigyqa/code/`: checks that read the project's files. `files.py`
+  (which files, and what this branch changed), one module per check, each a
+  pure function of the files, and `run.py`. `vulnerabilities.py` is the only
+  one that uses the network (the OSV API); tests pass a fake `fetch`.
 - `src/prodigyqa/executor.py`: the `Executor` contract (start, run, collect,
   stop) and `LocalExecutor`, which runs a job in a new process.
 - `src/prodigyqa/report/`: HTML, JSON and JUnit output.
@@ -91,6 +102,9 @@ All of these must pass before you commit. Coverage floor is 90%.
 - API fuzzing sends only safe methods unless the config allows more, and never
   passes a header value on the command line: headers go in a temporary
   `schemathesis.toml` with `${NAME}` kept as written.
+- Code checks use only precise rules, so a finding is worth acting on: no
+  entropy guesses for secrets, and a check with nothing to read (no
+  manifests, no migrations) returns no result at all. Never print a secret whole; show its first four characters.
 - If a check can't measure something, return `Status.SKIPPED` with the reason.
 - Never put secrets in evidence or reports: no cookie values, query strings,
   `Authorization` or `Set-Cookie` headers, or page HTML.
