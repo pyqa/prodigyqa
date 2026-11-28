@@ -18,9 +18,9 @@ pip install "prodigyqa<2"
 | Errors caught with `except BaseException` | failures always surface with a clear message | done |
 | `pytest-html` report | `report.html`, `results.json` and JUnit XML from one result model | done |
 | Accessibility check (work in progress) | axe-core on every page in `prodigyqa check` | done |
-| `ApiTester` on `requests` | API track with spec-driven fuzzing | planned (2.0 beta) |
+| `ApiTester` on `requests` | API fuzzing from the spec with `prodigyqa check --api` ([API guide](guide/api.md)) | done |
 | `ImageCompare` (SSIM) | visual check against approved baselines | planned |
-| `FilesCompare` (CSV, Excel, JSON) | data checks | planned |
+| `FilesCompare` (CSV, Excel, JSON) | `assert_same()` and `[[tool.prodigyqa.data]]` ([data guide](guide/data.md)) | done |
 | `SpellChecker`, `Spider` | crawl and content checks | planned |
 | `Utilities.captcha_to_text` | dropped; tests should not solve CAPTCHAs | removed |
 

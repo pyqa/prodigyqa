@@ -18,6 +18,11 @@ need one, it lives next to your other tool settings:
     [tool.prodigyqa.api]
     specs = ["https://staging.example.com/openapi.json"]
 
+    [[tool.prodigyqa.data]]
+    expected = "tests/golden/orders.csv"
+    actual = "out/orders.csv"
+    key = ["order_id"]
+
 A ``prodigyqa.toml`` file takes the same keys without the ``[tool.prodigyqa]``
 prefix, and wins over ``pyproject.toml`` when both exist.
 """
@@ -31,10 +36,11 @@ from typing import Any
 
 from prodigyqa.nfr.checks import Thresholds
 
-_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api", "code"}
+_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api", "code", "data"}
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
 _CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
 _API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
+_DATA_KEYS = {"expected", "actual", "key", "ignore", "tolerance", "sheet"}
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 DEFAULT_SCENARIOS = "mcp-scenarios.toml"
 
@@ -125,6 +131,27 @@ class CodeConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class DataPair:
+    """One comparison from ``[[tool.prodigyqa.data]]``.
+
+    Attributes:
+        expected: The approved file, relative to the config file.
+        actual: The file to check, relative to the config file.
+        key: Column(s) that identify a row, so row order doesn't matter.
+        ignore: Columns, JSON keys or JSON paths (``$.meta.generated``) to leave out.
+        tolerance: How far apart two numbers may be and still count as equal.
+        sheet: The Excel sheet to compare; every sheet when empty.
+    """
+
+    expected: str
+    actual: str
+    key: tuple[str, ...] = ()
+    ignore: tuple[str, ...] = ()
+    tolerance: float = 0.0
+    sheet: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
     """Settings after defaults are applied."""
 
@@ -136,6 +163,7 @@ class Config:
     mcp: MCPConfig = field(default_factory=MCPConfig)
     api: APIConfig = field(default_factory=APIConfig)
     code: CodeConfig = field(default_factory=CodeConfig)
+    data: tuple[DataPair, ...] = ()
     source: Path | None = None
 
     @property
@@ -261,6 +289,44 @@ def _code(raw: Any, path: Path) -> CodeConfig:
     return CodeConfig(**values)
 
 
+def _data(raw: Any, path: Path) -> tuple[DataPair, ...]:
+    example = '[[tool.prodigyqa.data]] with expected = "golden.csv" and actual = "out.csv"'
+    if isinstance(raw, dict):
+        raw = [raw]
+    if not isinstance(raw, list) or not all(isinstance(t, dict) for t in raw):
+        msg = f"{path}: data must be a list of tables, like {example}."
+        raise ConfigError(msg)
+    pairs: list[DataPair] = []
+    for number, table in enumerate(raw, start=1):
+        unknown = sorted(set(table) - _DATA_KEYS)
+        if unknown:
+            msg = (
+                f"{path}: unknown data key(s) {', '.join(unknown)} in entry {number}. "
+                f"Valid keys: {', '.join(sorted(_DATA_KEYS))}."
+            )
+            raise ConfigError(msg)
+        if not isinstance(table.get("expected"), str) or not isinstance(table.get("actual"), str):
+            msg = (
+                f"{path}: data entry {number} needs expected and actual file paths, like {example}."
+            )
+            raise ConfigError(msg)
+        tolerance = table.get("tolerance", 0.0)
+        if not isinstance(tolerance, int | float) or isinstance(tolerance, bool) or tolerance < 0:
+            msg = f"{path}: data entry {number}: tolerance must be a number, 0 or more."
+            raise ConfigError(msg)
+        pairs.append(
+            DataPair(
+                expected=table["expected"],
+                actual=table["actual"],
+                key=_strings(table.get("key", []), "data.key", path),
+                ignore=_strings(table.get("ignore", []), "data.ignore", path),
+                tolerance=float(tolerance),
+                sheet=str(table.get("sheet", "")),
+            )
+        )
+    return tuple(pairs)
+
+
 def load_config(start: Path | None = None) -> Config:
     """Load the nearest config, or the defaults when there is none."""
     path = find_config_file((start or Path.cwd()).resolve())
@@ -295,5 +361,6 @@ def load_config(start: Path | None = None) -> Config:
         mcp=_mcp(table.get("mcp", {}), path),
         api=_api(table.get("api", {}), path),
         code=_code(table.get("code", {}), path),
+        data=_data(table.get("data", []), path),
         source=path,
     )

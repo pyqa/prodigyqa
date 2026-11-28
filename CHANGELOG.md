@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Data comparison: `compare()` and `assert_same()` in `prodigyqa.data` list
+  every difference between CSV, TSV, Excel, JSON and JSON Lines files, or rows
+  in memory, by key or position, with tolerance and ignored columns or paths.
+  `[[tool.prodigyqa.data]]` and `prodigyqa check --compare EXPECTED ACTUAL`
+  add a `data-compare` check per pair. Replaces 1.x `FilesCompare` (ADR 0016).
+
 ## [2.0.0] - 2026-11-28
 
 A rewrite as a pytest plugin on Playwright. See the

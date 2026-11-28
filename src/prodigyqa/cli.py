@@ -8,6 +8,7 @@
     prodigyqa check --mcp "uv run python server.py"          # test an MCP server
     prodigyqa check --api http://localhost:8000/openapi.json # fuzz an API from its spec
     prodigyqa check --code                                   # check the project's own files
+    prodigyqa check --compare golden.csv out.csv             # compare two data files
     prodigyqa check                                          # nothing set up: same as --code
     prodigyqa mcp                                            # serve prodigyqa to a coding agent
 
@@ -25,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TextIO
 
 from prodigyqa import __version__
-from prodigyqa.config import ConfigError, load_config
+from prodigyqa.config import ConfigError, DataPair, load_config
 from prodigyqa.nfr.checks import planned_checks
 from prodigyqa.report import write_report
 from prodigyqa.results import CheckResult, Run, Status
@@ -82,6 +83,16 @@ def _parser() -> argparse.ArgumentParser:
             "Check the project's files with no app running: config, deploy files, migrations, "
             "environments, secrets and dependency vulnerabilities. DIR defaults to here. "
             "This is what plain 'prodigyqa check' does when nothing else is set up."
+        ),
+    )
+    check.add_argument(
+        "--compare",
+        action="append",
+        nargs=2,
+        metavar=("EXPECTED", "ACTUAL"),
+        help=(
+            "Compare two data files (CSV, TSV, Excel, JSON, JSON Lines) and list every "
+            "difference. Repeatable. Keys and tolerances go in [[tool.prodigyqa.data]]."
         ),
     )
     check.add_argument(
@@ -161,6 +172,14 @@ def _run_tests(
     return bridge.run
 
 
+def _compare(pairs: list[DataPair], base: Path) -> list[CheckResult]:
+    if not pairs:
+        return []
+    from prodigyqa.data import check_data
+
+    return check_data(pairs, base)
+
+
 def _print_summary(run: Run, html: Path, out: TextIO) -> None:
     attention = [c for c in run.sorted_checks() if c.needs_action]
     out.write(f"prodigyqa: {_VERDICT[run.verdict]} | {len(run.checks)} checks")
@@ -180,9 +199,11 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     tests = list(args.tests or [])
     servers = list(args.mcp or config.mcp.servers)
     specs = list(args.api or config.api.specs)
+    typed_pairs = [DataPair(expected, actual) for expected, actual in args.compare or []]
+    pairs = typed_pairs or list(config.data)
     # With nothing else to check, check the project itself: it always exists.
     code = args.code
-    if code is None and not urls and not tests and not servers and not specs:
+    if code is None and not urls and not tests and not servers and not specs and not pairs:
         code = str(config.base)
 
     checks: list[CheckResult] = []
@@ -215,10 +236,14 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         if args.update_contract:
             extra.append("--qa-update-contract")
         run = _run_tests(tests, checks, profile, quiet=args.json, extra=extra)
+        # Pairs from the config are compared by the plugin, after the tests that write them.
+        run.add(*_compare(typed_pairs, Path.cwd()))
     else:
-        target = " ".join([*urls, *servers, *specs]) or str(Path(code or ".").resolve())
+        named = [*urls, *servers, *specs, *(f"{p.expected} vs {p.actual}" for p in pairs)]
+        target = " ".join(named) or str(Path(code or ".").resolve())
         run = Run(target=target, profile=profile)
-        run.add(*checks, *(planned_checks(run.target) if urls else []))
+        base = Path.cwd() if typed_pairs else config.base
+        run.add(*checks, *_compare(pairs, base), *(planned_checks(run.target) if urls else []))
         run.finish()
     files = write_report(run, Path(report))
 

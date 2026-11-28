@@ -320,6 +320,7 @@ class _Recorder:
             self.run.add(*planned_checks(self.run.target))
         self._check_mcp_servers()
         self._fuzz_apis()
+        self._compare_data()
         self.run.finish()
         directory = _option(self.config, "report")
         if directory:
@@ -359,6 +360,15 @@ class _Recorder:
 
         settings = self.config.stash.get(CONFIG_KEY, None) or Config()
         self.run.add(*check_apis(specs, settings.api, settings.thresholds, cwd=cwd))
+
+    def _compare_data(self) -> None:
+        """Compare the files in [[tool.prodigyqa.data]], after the tests that write them."""
+        settings = self.config.stash.get(CONFIG_KEY, None)
+        if settings is None or not settings.data or not nfr_enabled(self.config):
+            return
+        from prodigyqa.data import check_data
+
+        self.run.add(*check_data(settings.data, settings.base))
 
     def pytest_terminal_summary(self, terminalreporter: TerminalReporter) -> None:
         """Print one line: the verdict, what needs attention, and where the report is."""

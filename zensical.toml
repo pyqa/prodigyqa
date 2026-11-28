@@ -19,6 +19,7 @@ nav = [
     { "MCP servers" = "guide/mcp.md" },
     { "APIs" = "guide/api.md" },
     { "Project files" = "guide/code.md" },
+    { "Data" = "guide/data.md" },
     { "Coding agents" = "guide/agents.md" },
     { "Locator files" = "guide/locators.md" },
     { "Reports" = "guide/reports.md" },
@@ -44,6 +45,8 @@ nav = [
     { "0012 Executor interface" = "adr/0012-executor-interface.md" },
     { "0013 prodigyqa MCP server" = "adr/0013-prodigyqa-mcp-server.md" },
     { "0014 API fuzzing" = "adr/0014-api-fuzzing.md" },
+    { "0015 Project file checks" = "adr/0015-project-file-checks.md" },
+    { "0016 Data comparison" = "adr/0016-data-comparison.md" },
   ] },
 ]
 
