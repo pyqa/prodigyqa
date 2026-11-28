@@ -1413,6 +1413,7 @@ all = [
     { name = "mcp" },
     { name = "openpyxl" },
     { name = "playwright" },
+    { name = "pyspellchecker" },
     { name = "pytest-playwright" },
     { name = "pyyaml" },
     { name = "schemathesis" },
@@ -1422,6 +1423,9 @@ api = [
 ]
 code = [
     { name = "pyyaml" },
+]
+crawl = [
+    { name = "pyspellchecker" },
 ]
 excel = [
     { name = "openpyxl" },
@@ -1444,6 +1448,7 @@ dev = [
     { name = "mcp" },
     { name = "mypy" },
     { name = "openpyxl" },
+    { name = "pyspellchecker" },
     { name = "pytest" },
     { name = "pytest-xdist" },
     { name = "pyyaml" },
@@ -1462,14 +1467,15 @@ requires-dist = [
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3" },
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1.5" },
     { name = "playwright", marker = "extra == 'ui'", specifier = ">=1.65" },
-    { name = "prodigyqa", extras = ["ui", "yaml", "excel", "mcp", "api", "code"], marker = "extra == 'all'" },
+    { name = "prodigyqa", extras = ["ui", "yaml", "excel", "mcp", "api", "code", "crawl"], marker = "extra == 'all'" },
+    { name = "pyspellchecker", marker = "extra == 'crawl'", specifier = ">=0.9.1" },
     { name = "pytest", specifier = ">=8.4" },
     { name = "pytest-playwright", marker = "extra == 'ui'", specifier = ">=0.10" },
     { name = "pyyaml", marker = "extra == 'code'", specifier = ">=6.0.4" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0.4" },
     { name = "schemathesis", marker = "extra == 'api'", specifier = ">=4.34" },
 ]
-provides-extras = ["ui", "yaml", "excel", "mcp", "api", "code", "all"]
+provides-extras = ["ui", "yaml", "excel", "mcp", "api", "code", "crawl", "all"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1477,6 +1483,7 @@ dev = [
     { name = "mcp", specifier = ">=2.3" },
     { name = "mypy", specifier = ">=2.4" },
     { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "pyspellchecker", specifier = ">=0.9.1" },
     { name = "pytest", specifier = ">=9.2" },
     { name = "pytest-xdist", specifier = ">=3.8" },
     { name = "pyyaml", specifier = ">=6.0.4" },
@@ -1712,6 +1719,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/c0/6b/e7b8b1068c86bd9bc4397b80a0e89a0890706a8441c76df118afac17972e/pyrate_limiter-4.6.0.tar.gz", hash = "sha256:9530258e021193e776ff348a95106c88569e033fa43248e5fc484959ae9d4b40", size = 139338, upload-time = "2026-11-26T08:38:22.26Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2a/f4/e9578fda403716a52e728896151f15013da735a05f52184eeaf2167445e0/pyrate_limiter-4.6.0-py3-none-any.whl", hash = "sha256:d8275519d0c8466c6fec956d804d893355afce23ffeec2b21c88b8c9930941a6", size = 60523, upload-time = "2026-11-26T08:38:20.858Z" },
+]
+
+[[package]]
+name = "pyspellchecker"
+version = "0.9.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/fa/95/d51ece11c06aeefac50dd64459ae1c565d2d43fe27f826bebc760ee950ed/pyspellchecker-0.9.1.tar.gz", hash = "sha256:786c21f082d4059b139bca922cd6db6c85c800374b904b59a8f61d75a0a62d7f", size = 7239938, upload-time = "2026-10-10T16:13:31.059Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7f/3b/558bc6def007152f0128ff0c8a6825708ac22bafdb295dc85cbec1f6ec22/pyspellchecker-0.9.1-py3-none-any.whl", hash = "sha256:c79b144b4bad20024bf489ad3ffd96b76f3f53439e9fa59ac607896352852f3d", size = 7237189, upload-time = "2026-10-10T16:13:29.045Z" },
 ]
 
 [[package]]

@@ -29,11 +29,17 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def _fake_urls(monkeypatch: pytest.MonkeyPatch, status: Status) -> list[Any]:
+def _fake_urls(
+    monkeypatch: pytest.MonkeyPatch, status: Status, crawls: list[Any] | None = None
+) -> list[Any]:
     seen: list[Any] = []
 
-    def fake(urls: list[str], thresholds: Any, *, browser: str) -> list[CheckResult]:
+    def fake(
+        urls: list[str], thresholds: Any, *, browser: str, crawl: Any = None, base: Any = None
+    ) -> list[CheckResult]:
         seen.append((list(urls), browser))
+        if crawls is not None:
+            crawls.append((crawl, base))
         return _checks(status)
 
     monkeypatch.setattr("prodigyqa.nfr.browse.check_urls", fake)
@@ -153,3 +159,35 @@ def test_internal_errors_are_reported_plainly(
     monkeypatch.setattr("prodigyqa.nfr.browse.check_urls", fake)
     assert cli.main(["check", "https://a.example/"]) == cli.EXIT_INTERNAL
     assert "internal error: RuntimeError: kaput" in capsys.readouterr().err
+
+
+def test_crawl_flag_turns_crawling_on(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    crawls: list[Any] = []
+    _fake_urls(monkeypatch, Status.PASSED, crawls)
+    assert cli.main(["check", "https://a.example/", "--crawl"]) == cli.EXIT_OK
+    assert crawls[0][0].enabled
+    assert crawls[0][0].max_pages == 25
+
+
+def test_crawl_settings_come_from_the_config(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (project / "pyproject.toml").write_text(
+        '[tool.prodigyqa]\nurls = ["https://a.example/"]\n'
+        '[tool.prodigyqa.crawl]\nmax_pages = 3\nwords = ["Acme"]\n'
+    )
+    crawls: list[Any] = []
+    _fake_urls(monkeypatch, Status.PASSED, crawls)
+    assert cli.main(["check"]) == cli.EXIT_OK
+    settings, base = crawls[0]
+    assert (settings.enabled, settings.max_pages, settings.words) == (True, 3, ("Acme",))
+    assert base == project
+
+
+def test_without_crawl_pages_are_checked_alone(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    crawls: list[Any] = []
+    _fake_urls(monkeypatch, Status.PASSED, crawls)
+    assert cli.main(["check", "https://a.example/"]) == cli.EXIT_OK
+    assert not crawls[0][0].enabled

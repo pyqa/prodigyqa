@@ -36,10 +36,22 @@ from typing import Any
 
 from prodigyqa.nfr.checks import Thresholds
 
-_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api", "code", "data"}
+_KEYS = {
+    "urls",
+    "profile",
+    "report",
+    "thresholds",
+    "locators",
+    "mcp",
+    "api",
+    "code",
+    "data",
+    "crawl",
+}
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
 _CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
 _API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
+_CRAWL_KEYS = {"max_pages", "words", "exclude", "external"}
 _DATA_KEYS = {"expected", "actual", "key", "ignore", "tolerance", "sheet"}
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 DEFAULT_SCENARIOS = "mcp-scenarios.toml"
@@ -131,6 +143,29 @@ class CodeConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class CrawlConfig:
+    """Settings for crawling, from ``[tool.prodigyqa.crawl]``.
+
+    Having the table at all turns crawling on for the ``urls`` in the config,
+    like ``--crawl`` on the command line.
+
+    Attributes:
+        enabled: Whether to crawl from the start pages.
+        max_pages: Pages to visit in all, start pages included.
+        words: Words the spelling check should accept, such as product names,
+            or ``.txt`` files of them (one per line), relative to the config.
+        exclude: URL or path patterns not to visit or follow, like ``"/admin/*"``.
+        external: Whether to follow links to other sites.
+    """
+
+    enabled: bool = False
+    max_pages: int = 25
+    words: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
+    external: bool = True
+
+
+@dataclass(frozen=True, slots=True)
 class DataPair:
     """One comparison from ``[[tool.prodigyqa.data]]``.
 
@@ -164,6 +199,7 @@ class Config:
     api: APIConfig = field(default_factory=APIConfig)
     code: CodeConfig = field(default_factory=CodeConfig)
     data: tuple[DataPair, ...] = ()
+    crawl: CrawlConfig = field(default_factory=CrawlConfig)
     source: Path | None = None
 
     @property
@@ -289,6 +325,36 @@ def _code(raw: Any, path: Path) -> CodeConfig:
     return CodeConfig(**values)
 
 
+def _crawl(raw: Any, path: Path) -> CrawlConfig:
+    if raw is None:
+        return CrawlConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: crawl must be a table, like [tool.prodigyqa.crawl]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _CRAWL_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown crawl key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_CRAWL_KEYS))}."
+        )
+        raise ConfigError(msg)
+    pages = raw.get("max_pages", 25)
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 1:
+        msg = f"{path}: crawl.max_pages must be a whole number of at least 1."
+        raise ConfigError(msg)
+    external = raw.get("external", True)
+    if not isinstance(external, bool):
+        msg = f"{path}: crawl.external must be true or false."
+        raise ConfigError(msg)
+    return CrawlConfig(
+        enabled=True,
+        max_pages=pages,
+        words=_strings(raw.get("words", []), "crawl.words", path),
+        exclude=_strings(raw.get("exclude", []), "crawl.exclude", path),
+        external=external,
+    )
+
+
 def _data(raw: Any, path: Path) -> tuple[DataPair, ...]:
     example = '[[tool.prodigyqa.data]] with expected = "golden.csv" and actual = "out.csv"'
     if isinstance(raw, dict):
@@ -362,5 +428,6 @@ def load_config(start: Path | None = None) -> Config:
         api=_api(table.get("api", {}), path),
         code=_code(table.get("code", {}), path),
         data=_data(table.get("data", []), path),
+        crawl=_crawl(table.get("crawl"), path),
         source=path,
     )

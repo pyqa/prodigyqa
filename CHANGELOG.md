@@ -13,6 +13,11 @@ All notable changes are recorded here. The format follows
   in memory, by key or position, with tolerance and ignored columns or paths.
   `[[tool.prodigyqa.data]]` and `prodigyqa check --compare EXPECTED ACTUAL`
   add a `data-compare` check per pair. Replaces 1.x `FilesCompare` (ADR 0016).
+- Site crawl: `prodigyqa check URL --crawl`, or `[tool.prodigyqa.crawl]`,
+  checks every page the start page leads to on the same site, then a
+  `broken-links` check (broken links on your site fail, on others warn) and a
+  non-gating `spelling` check in the new `content` category, with the new
+  `crawl` extra. Replaces 1.x `Spider` and `SpellChecker` (ADR 0017).
 
 ## [2.0.0] - 2026-11-28
 

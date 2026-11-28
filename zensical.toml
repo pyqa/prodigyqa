@@ -20,6 +20,7 @@ nav = [
     { "APIs" = "guide/api.md" },
     { "Project files" = "guide/code.md" },
     { "Data" = "guide/data.md" },
+    { "Crawling a site" = "guide/crawl.md" },
     { "Coding agents" = "guide/agents.md" },
     { "Locator files" = "guide/locators.md" },
     { "Reports" = "guide/reports.md" },
@@ -47,6 +48,7 @@ nav = [
     { "0014 API fuzzing" = "adr/0014-api-fuzzing.md" },
     { "0015 Project file checks" = "adr/0015-project-file-checks.md" },
     { "0016 Data comparison" = "adr/0016-data-comparison.md" },
+    { "0017 Site crawl" = "adr/0017-site-crawl.md" },
   ] },
 ]
 

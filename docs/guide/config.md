@@ -38,6 +38,16 @@ exclude = ["tests/fixtures/*"]       # files not to read
 ignore = ["floating-image"]          # rule or advisory ids to leave out
 skip = []                            # whole checks to leave out
 live_markers = ["db-main.internal"]  # text only live config has; fails in test config
+
+[tool.prodigyqa.crawl]   # see "Crawling a site"; having it turns crawling on
+max_pages = 25
+words = ["Acme"]         # words the spelling check accepts, or .txt files of them
+exclude = ["/admin/*"]   # pages not to visit or follow
+
+[[tool.prodigyqa.data]]  # see "Comparing data"; one table per pair
+expected = "tests/golden/orders.csv"
+actual = "out/orders.csv"
+key = "order_id"
 ```
 
 An unknown key is an error that lists the valid ones.

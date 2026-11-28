@@ -21,7 +21,7 @@ pip install "prodigyqa<2"
 | `ApiTester` on `requests` | API fuzzing from the spec with `prodigyqa check --api` ([API guide](guide/api.md)) | done |
 | `ImageCompare` (SSIM) | visual check against approved baselines | planned |
 | `FilesCompare` (CSV, Excel, JSON) | `assert_same()` and `[[tool.prodigyqa.data]]` ([data guide](guide/data.md)) | done |
-| `SpellChecker`, `Spider` | crawl and content checks | planned |
+| `SpellChecker`, `Spider` | `prodigyqa check URL --crawl`: `broken-links` and `spelling` ([crawl guide](guide/crawl.md)) | done |
 | `Utilities.captcha_to_text` | dropped; tests should not solve CAPTCHAs | removed |
 
 ## The same test, before and after

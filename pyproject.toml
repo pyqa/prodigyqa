@@ -55,7 +55,9 @@ mcp = ["mcp>=2.3"]
 api = ["schemathesis>=4.34"]
 # Reading YAML in the project checks (prodigyqa check --code). Everything else is built in.
 code = ["pyyaml>=6.0.4"]
-all = ["prodigyqa[ui,yaml,excel,mcp,api,code]"]
+# The spelling check when crawling a site (prodigyqa check URL --crawl).
+crawl = ["pyspellchecker>=0.9.1"]
+all = ["prodigyqa[ui,yaml,excel,mcp,api,code,crawl]"]
 
 [project.scripts]
 prodigyqa = "prodigyqa.cli:main"
@@ -79,11 +81,12 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261122",
     "types-openpyxl>=3.1.5.20261122",
-    # So the YAML, Excel, MCP and API tests always run.
+    # So the YAML, Excel, MCP, API and spelling tests always run.
     "pyyaml>=6.0.4",
     "openpyxl>=3.1.5",
     "mcp>=2.3",
     "schemathesis>=4.34",
+    "pyspellchecker>=0.9.1",
 ]
 docs = [
     "zensical>=0.1.4",

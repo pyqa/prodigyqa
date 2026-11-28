@@ -3,6 +3,7 @@
 .. code-block:: bash
 
     prodigyqa check https://staging.example.com/             # check a page
+    prodigyqa check https://staging.example.com/ --crawl     # ...and the pages it links to
     prodigyqa check --tests tests/                           # run tests, check pages they open
     prodigyqa check https://example.com --tests tests/       # both, one report
     prodigyqa check --mcp "uv run python server.py"          # test an MCP server
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -61,6 +63,14 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         metavar="PATH",
         help="Run these tests too, checking every page the ui fixture opens. Repeatable.",
+    )
+    check.add_argument(
+        "--crawl",
+        action="store_true",
+        help=(
+            "Also check the pages each URL links to on the same site, then every link "
+            "and the spelling. Limits and words go in [tool.prodigyqa.crawl]."
+        ),
     )
     check.add_argument(
         "--mcp",
@@ -214,7 +224,12 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     if urls:
         from prodigyqa.nfr.browse import check_urls
 
-        checks.extend(check_urls(urls, config.thresholds, browser=args.browser))
+        crawl = config.crawl
+        if args.crawl:
+            crawl = dataclasses.replace(crawl, enabled=True)
+        checks.extend(
+            check_urls(urls, config.thresholds, browser=args.browser, crawl=crawl, base=config.base)
+        )
     if servers and not tests:
         from prodigyqa.mcp.run import check_targets
 
