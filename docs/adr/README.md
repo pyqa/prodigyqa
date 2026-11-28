@@ -17,6 +17,8 @@ they change it.
 | [0009](0009-locator-files.md) | Named locators in files, with ambiguity as an error | Accepted |
 | [0010](0010-docs-site-zensical.md) | Publish the docs with Zensical on GitHub Pages | Accepted |
 | [0011](0011-mcp-server-testing.md) | Test MCP servers with five gates from one connection | Accepted |
+| [0012](0012-executor-interface.md) | Run jobs through an executor interface, local first | Accepted |
+| [0013](0013-prodigyqa-mcp-server.md) | Serve prodigyqa to coding agents over MCP | Accepted |
 
 ## Writing a new record
 

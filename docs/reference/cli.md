@@ -22,6 +22,17 @@ a command (stdio) and is repeatable; see [Testing MCP servers](../guide/mcp.md).
 A server that can't be reached is one `errored` check named `mcp-server`, with
 what the server wrote to stderr.
 
+## `prodigyqa mcp`
+
+```text
+prodigyqa mcp [--project DIR]
+```
+
+Runs prodigyqa as an MCP server over stdio, for a coding agent, until the
+client disconnects. `--project` defaults to the project around the current
+directory (the one with `[tool.prodigyqa]` or `prodigyqa.toml`). Needs
+`prodigyqa[mcp]`. See [Coding agents](../guide/agents.md) for the tools.
+
 ## `results.json`
 
 ```json

@@ -29,6 +29,9 @@ that use prodigyqa to test someone else's project. Humans: see
   break. Put tool expectations in `mcp-scenarios.toml`, and test tools in
   pytest with the `mcp_server` fixture (`call = mcp_server.call("tool",
   arg=1)`; check `call.ok` and `call.structured`).
+- If the `prodigyqa` MCP server is connected (`prodigyqa mcp`), use its
+  `run_tests` after each change and `get_failure` to read why a check failed,
+  instead of parsing terminal output. Call `check` before you say you're done.
 
 ## Working on prodigyqa itself
 
@@ -56,7 +59,10 @@ All of these must pass before you commit. Coverage floor is 90%.
 - `src/prodigyqa/ui/`: locators, the `UI` class, locator files.
 - `src/prodigyqa/mcp/`: `snapshot.py` (evidence), `session.py` (sync client),
   `probe.py` (one connection), `checks.py` (the five pure gates),
-  `scenarios.py`, `run.py`.
+  `scenarios.py`, `run.py`, and `server.py` (`prodigyqa mcp`, the four tools
+  for coding agents).
+- `src/prodigyqa/executor.py`: the `Executor` contract (start, run, collect,
+  stop) and `LocalExecutor`, which runs a job in a new process.
 - `src/prodigyqa/report/`: HTML, JSON and JUnit output.
 - `src/prodigyqa/cli.py`, `src/prodigyqa/config.py`.
 - `tests/` unit tests; `tests/browser/` real-browser tests (marked `ui`);
@@ -70,6 +76,9 @@ All of these must pass before you commit. Coverage floor is 90%.
   must not touch the browser. Test them with hand-built `PageVisit`s. MCP
   gates take a `ServerSnapshot` the same way, and the probe must never call a
   tool that could change something.
+- Tools of `prodigyqa mcp` take model input: no shell, test paths stay inside
+  the project, nothing starting with `-` is a path, and every run has a time
+  limit. Keep each tool either read-only or not, never both.
 - If a check can't measure something, return `Status.SKIPPED` with the reason.
 - Never put secrets in evidence or reports: no cookie values, query strings,
   `Authorization` or `Set-Cookie` headers, or page HTML.

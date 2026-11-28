@@ -17,6 +17,7 @@ nav = [
     { "The NFR check" = "guide/nfr-check.md" },
     { "Browser tests" = "guide/browser.md" },
     { "MCP servers" = "guide/mcp.md" },
+    { "Coding agents" = "guide/agents.md" },
     { "Locator files" = "guide/locators.md" },
     { "Reports" = "guide/reports.md" },
     { "Configuration" = "guide/config.md" },
@@ -38,6 +39,8 @@ nav = [
     { "0009 Locator files" = "adr/0009-locator-files.md" },
     { "0010 Docs site" = "adr/0010-docs-site-zensical.md" },
     { "0011 MCP server testing" = "adr/0011-mcp-server-testing.md" },
+    { "0012 Executor interface" = "adr/0012-executor-interface.md" },
+    { "0013 prodigyqa MCP server" = "adr/0013-prodigyqa-mcp-server.md" },
   ] },
 ]
 

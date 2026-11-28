@@ -10,6 +10,7 @@ It also tests MCP servers: `prodigyqa check --mcp "uv run python server.py"` (ne
 - [The NFR check](https://pyqa.github.io/prodigyqa/guide/nfr-check/): what each check fails and warns on, and its limits
 - [Browser tests](https://pyqa.github.io/prodigyqa/guide/browser/): the `ui` fixture and locator strategies
 - [Testing MCP servers](https://pyqa.github.io/prodigyqa/guide/mcp/): `prodigyqa check --mcp TARGET`, the five gates, scenario files, approved contracts and the `mcp_server` fixture
+- [Coding agents](https://pyqa.github.io/prodigyqa/guide/agents/): `prodigyqa mcp` serves `run_tests`, `check`, `list_failures` and `get_failure` to Claude Code, Cursor or VS Code
 - [Locator files](https://pyqa.github.io/prodigyqa/guide/locators/): named locators in TOML, JSON, YAML, CSV or Excel
 - [Configuration](https://pyqa.github.io/prodigyqa/guide/config/): `[tool.prodigyqa]` keys and thresholds
 - [CLI and results reference](https://pyqa.github.io/prodigyqa/reference/cli/): exit codes and the `results.json` schema

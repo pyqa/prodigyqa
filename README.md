@@ -42,6 +42,10 @@ problem. Nothing else to configure.
   `ui["login.submit"]`.
 - **Honest results.** What can't be measured is shown as skipped with the
   reason, never as passed.
+- **Your coding agent checks its own work.** Add `prodigyqa mcp` to Claude
+  Code, Cursor or VS Code and the agent can run your tests and every NFR
+  check, then read what failed, with the same report you get. See
+  [coding agents](docs/guide/agents.md).
 - **Built for agents too.** `--json` prints the results; [AGENTS.md](AGENTS.md)
   and [llms.txt](docs/llms.txt) tell coding agents how to use and change it.
 
@@ -59,7 +63,7 @@ prodigyqa check --tests examples/ui
 
 - [Quickstart](docs/quickstart.md)
 - [Guides](docs/guide/nfr-check.md): the NFR check, browser tests, MCP
-  servers, locator files, reports and configuration
+  servers, coding agents, locator files, reports and configuration
 - [CLI and results reference](docs/reference/cli.md)
 - [Why it works this way](docs/adr/README.md): architecture decision records
 
