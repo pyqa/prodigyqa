@@ -9,6 +9,7 @@ they change it.
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-rewrite-as-2-0.md) | Treat 2.0 as a rewrite that keeps the name and the thesis | Accepted |
 | [0003](0003-packaging-uv-and-python-3-11.md) | Package with pyproject.toml and uv, support Python 3.11+ | Accepted |
+| [0004](0004-ci-on-github-actions.md) | Run CI on GitHub Actions with a hardened, pinned setup | Accepted |
 
 ## Writing a new record
 
