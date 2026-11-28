@@ -64,6 +64,19 @@ def describe_target(target: Any) -> str:
     return target if isinstance(target, str) else "in-process"
 
 
+def split_command(command: str) -> list[str]:
+    """Split a command line the way the platform's shell would.
+
+    On Windows, ``shlex`` in non-POSIX mode keeps backslashes in paths but
+    also keeps the quotes around a quoted path, which then names no file. We
+    take those quotes off.
+    """
+    if os.name != "nt":
+        return shlex.split(command)
+    parts = shlex.split(command, posix=False)
+    return [p[1:-1] if len(p) > 1 and p[0] == p[-1] and p[0] in "\"'" else p for p in parts]
+
+
 def parse_target(target: Any, env: tuple[str, ...] = (), cwd: str | Path | None = None) -> Any:
     """Turn a target into what the SDK's ``Client`` takes.
 
@@ -81,7 +94,7 @@ def parse_target(target: Any, env: tuple[str, ...] = (), cwd: str | Path | None 
     from mcp import StdioServerParameters
     from mcp.client.stdio import get_default_environment
 
-    parts = shlex.split(target, posix=os.name != "nt")
+    parts = split_command(target)
     if not parts:
         msg = "The MCP target is empty. Give a URL or a command, like 'uv run server.py'."
         raise MCPConnectError(msg)

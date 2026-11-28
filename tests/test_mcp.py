@@ -35,6 +35,7 @@ from prodigyqa.mcp import (
     scan_text,
 )
 from prodigyqa.mcp.probe import BAD_ARGUMENTS_LABEL, UNKNOWN_TOOL_LABEL
+from prodigyqa.mcp.session import split_command
 from prodigyqa.mcp.snapshot import Access, contract_path
 from prodigyqa.nfr.checks import Thresholds
 from prodigyqa.results import Category, Status
@@ -111,6 +112,25 @@ def test_session_needs_a_with_block() -> None:
 def test_a_server_that_wont_start_says_why() -> None:
     with pytest.raises(MCPConnectError, match="Could not connect"):
         MCPSession("prodigyqa-no-such-command --flag").__enter__()
+
+
+@pytest.mark.parametrize(
+    ("os_name", "command", "parts"),
+    [
+        ("posix", 'python "my server.py" --port 1', ["python", "my server.py", "--port", "1"]),
+        (
+            "nt",
+            r'"C:\Program Files\py.exe" "D:\a b\server.py" -v',
+            [r"C:\Program Files\py.exe", r"D:\a b\server.py", "-v"],
+        ),
+        ("nt", r"py.exe C:\srv\server.py", ["py.exe", r"C:\srv\server.py"]),
+    ],
+)
+def test_commands_split_like_the_platform_shell(
+    monkeypatch: pytest.MonkeyPatch, os_name: str, command: str, parts: list[str]
+) -> None:
+    monkeypatch.setattr("prodigyqa.mcp.session.os.name", os_name)
+    assert split_command(command) == parts
 
 
 def test_probe_collects_everything_and_only_makes_safe_calls() -> None:

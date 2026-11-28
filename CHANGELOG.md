@@ -13,7 +13,8 @@ All notable changes are recorded here. The format follows
   connection (contract, conformance, scenarios, latency and tool poisoning),
   with approved contracts in `prodigyqa-contracts/`, scenario files, the
   `mcp_server` fixture, `--qa-mcp` and `[tool.prodigyqa.mcp]`. Needs the new
-  `mcp` extra (ADR 0011).
+  `mcp` extra (ADR 0011). Server commands split like the platform's shell,
+  so quoted Windows paths work.
 - `prodigyqa check`: performance (LCP, CLS, TTFB, load), accessibility
   (axe-core, WCAG 2.2 AA), security (HTTPS, mixed content, cookies, OWASP
   headers) and reliability (page errors, console errors, failed requests) from
