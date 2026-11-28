@@ -112,6 +112,7 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D"]       # tests use bare assert and need no docstrings
 "docs/**" = ["S101", "D", "INP"]
+"examples/**" = ["S101", "D"]   # examples read like tests
 
 [tool.ruff.format]
 docstring-code-format = true

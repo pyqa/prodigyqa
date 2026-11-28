@@ -1,0 +1,6 @@
+# prodigyqa settings for the examples. In your project these usually live in
+# pyproject.toml under [tool.prodigyqa] instead.
+locators = ["locators/shop.toml"]
+
+[thresholds]
+lcp_ms = 2500

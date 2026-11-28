@@ -57,6 +57,8 @@ jobs:
       - run: uv run coverage run -m pytest -n auto -m "not ui"
       - run: uv run coverage combine
       - run: uv run coverage report
+      - name: Every example imports
+        run: uv run pytest examples --collect-only -q
 
   browser:
     name: Browser tests (Chromium)
@@ -72,11 +74,17 @@ jobs:
       - run: uv sync --extra ui
       - run: uv run playwright install --with-deps chromium
       - run: uv run pytest -m ui --tracing=retain-on-failure --output=test-results
+      - name: Run the examples
+        run: uv run pytest examples --tracing=retain-on-failure --output=test-results/examples
+      - name: Run prodigyqa check end to end on the examples
+        run: uv run prodigyqa check --tests examples/ui --report prodigyqa-report
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-traces
-          path: test-results/
+          path: |
+            test-results/
+            prodigyqa-report/
           retention-days: 7
 
   build:

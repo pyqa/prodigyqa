@@ -257,7 +257,7 @@ class _Recorder:
             Status.WARNED: "passed with warnings",
             Status.FAILED: "failed",
         }[run.verdict]
-        parts = [f"prodigyqa: {verdict}"]
+        parts = [f"prodigyqa: {verdict}" if run.checks else "prodigyqa: no checks ran"]
         if attention:
             parts.append(f"{attention} need{'s' if attention == 1 else ''} attention")
         files = self.config.stash.get(FILES_KEY, None)
