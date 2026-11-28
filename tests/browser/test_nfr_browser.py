@@ -9,6 +9,7 @@ import pytest
 
 from prodigyqa.nfr.browse import check_urls
 from prodigyqa.results import Status
+from tests.browser.conftest import BROWSERS_PATH
 
 
 def _by_name(url: str) -> dict[str, Status]:
@@ -43,6 +44,8 @@ def test_qa_nfr_checks_every_page_the_ui_fixture_opens(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, site_url: str
 ) -> None:
     monkeypatch.delenv("PYTEST_ADDOPTS")  # a subprocess run can load pytest-playwright
+    # pytester gives the run its own HOME, so point it at the installed browsers.
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", BROWSERS_PATH)
     monkeypatch.setenv("SITE_URL", site_url)
     pytester.makepyfile(
         """

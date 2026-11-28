@@ -8,6 +8,7 @@ silently skipping.
 from __future__ import annotations
 
 import os
+import sys
 import threading
 from collections.abc import Iterator
 from functools import cache, partial
@@ -17,6 +18,22 @@ from pathlib import Path
 import pytest
 
 SITE = Path(__file__).parent / "site"
+
+
+def _default_browsers_path() -> str:
+    """Where Playwright keeps its browsers, read before any test moves HOME."""
+    if custom := os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
+        return custom
+    if sys.platform == "win32":
+        return str(
+            Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local")) / "ms-playwright"
+        )
+    if sys.platform == "darwin":
+        return str(Path.home() / "Library/Caches/ms-playwright")
+    return str(Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "ms-playwright")
+
+
+BROWSERS_PATH = _default_browsers_path()
 
 
 @cache
