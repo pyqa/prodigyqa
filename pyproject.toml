@@ -45,10 +45,72 @@ Changelog = "https://github.com/pyqa/prodigyqa/blob/2.0/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4",
+    "pytest>=9.2",
     "pytest-cov>=7.1",
     "pytest-xdist>=3.8",
+    "ruff>=0.17.6",
 ]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
 build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "S",        # bandit security rules
+    "BLE",      # no blind except (1.x's worst habit)
+    "C4",       # comprehensions
+    "SIM",      # simplify
+    "PT",       # pytest style
+    "PERF",     # performance anti-patterns
+    "RUF",      # ruff-specific
+    "D",        # docstrings on the public API
+]
+ignore = [
+    "D105",     # magic methods need no docstring
+    "D107",     # __init__ is documented on the class
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D"]       # tests use bare assert and need no docstrings
+"docs/**" = ["S101", "D", "INP"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+minversion = "8.4"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["prodigyqa"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]

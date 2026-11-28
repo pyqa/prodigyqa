@@ -31,6 +31,7 @@ pip install "prodigyqa<2"
 ```python
 from prodigyqa import BrowserActions
 
+
 class TestLogin(BrowserActions):
     def test_login(self):
         self.open("https://example.com/login")
