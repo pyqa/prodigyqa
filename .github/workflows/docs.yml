@@ -2,7 +2,7 @@ name: Docs
 
 on:
   push:
-    branches: ["2.0"]
+    branches: [master]
     paths: ["docs/**", "zensical.toml", "pyproject.toml", "uv.lock", ".github/workflows/docs.yml"]
   pull_request:
     paths: ["docs/**", "zensical.toml", "pyproject.toml", "uv.lock", ".github/workflows/docs.yml"]
@@ -39,7 +39,7 @@ jobs:
 
   deploy:
     name: Publish to GitHub Pages
-    if: github.ref == 'refs/heads/2.0' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -2,7 +2,6 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    target-branch: "2.0"
     schedule:
       interval: weekly
     groups:
@@ -13,7 +12,6 @@ updates:
 
   - package-ecosystem: uv
     directory: /
-    target-branch: "2.0"
     schedule:
       interval: weekly
     groups:
