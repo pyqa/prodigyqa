@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - run: uv sync
+      - run: uv sync --all-extras  # mypy needs the Playwright, YAML and Excel types
       - run: uv run ruff check --output-format=github
       - run: uv run ruff format --check
       - run: uv run mypy
