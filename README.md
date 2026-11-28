@@ -63,3 +63,7 @@ prodigyqa check --tests examples/ui
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+prodigyqa is licensed under the [Apache License 2.0](LICENSE).

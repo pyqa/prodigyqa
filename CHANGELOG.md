@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- The project is now licensed under the Apache License 2.0.
 - `prodigyqa check`: performance (LCP, CLS, TTFB, load), accessibility
   (axe-core, WCAG 2.2 AA), security (HTTPS, mixed content, cookies, OWASP
   headers) and reliability (page errors, console errors, failed requests) from

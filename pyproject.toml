@@ -4,6 +4,8 @@ version = "2.0.0a1"
 description = "One pytest run, one verdict: UI tests plus every non-functional check (accessibility, performance, security, reliability) in a single report."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Revant" }]
 maintainers = [{ name = "Revant" }]
 keywords = [
