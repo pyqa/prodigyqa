@@ -19,7 +19,7 @@ prodigyqa-report/
 test-results/
 
 # Docs build
-site/
+/site/
 
 # Never commit saved browser sessions: they hold live cookies
 *.storage-state.json

@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 
     from _pytest.terminal import TerminalReporter
 
+    from prodigyqa.ui import UI
+
 RUN_KEY = pytest.StashKey[Run]()
 """Where the session's :class:`Run` lives in ``config.stash``."""
 
@@ -249,3 +251,31 @@ def qa(request: pytest.FixtureRequest) -> QA:
         msg = "the qa fixture is function-scoped and needs a test item"
         raise TypeError(msg)
     return QA(node)
+
+
+_UI_INSTALL_HINT = (
+    "The ui fixture needs the browser extra. Install it with:\n"
+    "    pip install 'prodigyqa[ui]'\n"
+    "    playwright install chromium"
+)
+
+
+@pytest.fixture
+def ui(request: pytest.FixtureRequest) -> UI:
+    """A Playwright page with readable locators, closed for you after the test.
+
+    Built on pytest-playwright's ``page`` fixture, so its options work as usual:
+    ``--browser firefox``, ``--headed``, ``--tracing retain-on-failure``.
+    """
+    try:
+        import pytest_playwright  # noqa: F401
+    except ImportError:
+        installed = False
+    else:
+        installed = True
+    if not installed:
+        pytest.fail(_UI_INSTALL_HINT, pytrace=False)
+
+    from prodigyqa.ui import UI
+
+    return UI(request.getfixturevalue("page"))

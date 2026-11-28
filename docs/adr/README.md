@@ -12,6 +12,7 @@ they change it.
 | [0004](0004-ci-on-github-actions.md) | Run CI on GitHub Actions with a hardened, pinned setup | Accepted |
 | [0005](0005-one-result-model.md) | One result model for tests, NFR checks and evals | Accepted |
 | [0006](0006-pytest-plugin-core.md) | Be a pytest plugin, not a second test runner | Accepted |
+| [0007](0007-playwright-backend.md) | Drive browsers with Playwright through pytest-playwright | Accepted |
 
 ## Writing a new record
 

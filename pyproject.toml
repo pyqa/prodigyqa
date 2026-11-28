@@ -36,6 +36,15 @@ dependencies = [
     "pytest>=8.4",
 ]
 
+[project.optional-dependencies]
+# Browser testing and the page-level NFR checks (prodigyqa check).
+ui = [
+    "playwright>=1.65",
+    "pytest-playwright>=0.10",
+    "axe-playwright-python>=0.1.9",
+]
+all = ["prodigyqa[ui]"]
+
 [project.entry-points.pytest11]
 prodigyqa = "prodigyqa.plugin"
 
@@ -102,11 +111,16 @@ warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 files = ["src", "tests"]
 
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python.*"]  # ships no type hints
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 minversion = "8.4"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
+markers = ["ui: needs a real browser (prodigyqa[ui] and playwright install chromium)"]
 filterwarnings = ["error"]
 
 [tool.coverage.run]
