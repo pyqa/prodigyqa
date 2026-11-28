@@ -36,6 +36,9 @@ dependencies = [
     "pytest>=8.4",
 ]
 
+[project.entry-points.pytest11]
+prodigyqa = "prodigyqa.plugin"
+
 [project.urls]
 Homepage = "https://pyqa.github.io/prodigyqa/"
 Documentation = "https://pyqa.github.io/prodigyqa/"

@@ -11,6 +11,7 @@ they change it.
 | [0003](0003-packaging-uv-and-python-3-11.md) | Package with pyproject.toml and uv, support Python 3.11+ | Accepted |
 | [0004](0004-ci-on-github-actions.md) | Run CI on GitHub Actions with a hardened, pinned setup | Accepted |
 | [0005](0005-one-result-model.md) | One result model for tests, NFR checks and evals | Accepted |
+| [0006](0006-pytest-plugin-core.md) | Be a pytest plugin, not a second test runner | Accepted |
 
 ## Writing a new record
 
