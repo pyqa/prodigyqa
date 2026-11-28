@@ -1,0 +1,1 @@
+{"mcpServers": {"prodigyqa": {"command": "uv", "args": ["run", "prodigyqa", "mcp"]}}}

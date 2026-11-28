@@ -1,0 +1,15 @@
+# What the notes server's tools must return. prodigyqa runs each scenario
+# against the real server and checks the result, the error flag and the time.
+
+[[scenario]]
+name = "finds a note by any case"
+tool = "search_notes"
+arguments = { query = "MILK" }
+repeat = 5  # more calls, steadier p95 for the latency gate
+expect = { structured = { result = ["Buy milk"] }, max_ms = 500 }
+
+[[scenario]]
+name = "rejects a search without a query"
+tool = "search_notes"
+arguments = {}
+expect = { error = true }

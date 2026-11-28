@@ -1,0 +1,77 @@
+# Changelog
+
+All notable changes are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [2.0.0] - 2026-11-28
+
+A rewrite as a pytest plugin on Playwright. See the
+[migration guide](docs/migration.md) if you use 1.x.
+
+### Added
+
+- The project is now licensed under the Apache License 2.0.
+- MCP server testing: `prodigyqa check --mcp TARGET` runs five gates from one
+  connection (contract, conformance, scenarios, latency and tool poisoning),
+  with approved contracts in `prodigyqa-contracts/`, scenario files, the
+  `mcp_server` fixture, `--qa-mcp` and `[tool.prodigyqa.mcp]`. Needs the new
+  `mcp` extra (ADR 0011). Server commands split like the platform's shell,
+  so quoted Windows paths work.
+- API fuzzing: `prodigyqa check --api SPEC`, `--qa-api` and
+  `[tool.prodigyqa.api]` send generated requests from an OpenAPI or GraphQL
+  spec through Schemathesis and report four checks (server errors, auth,
+  latency, conformance), each finding with a `curl` line. Only safe methods by
+  default, `${NAME}` credentials kept off the command line, and in-process
+  WSGI or ASGI apps. Needs the new `api` extra (ADR 0014).
+- Project checks with no app running: `prodigyqa check --code [DIR]`, and
+  plain `prodigyqa check` when nothing else is set up, read the project's own
+  files for config that doesn't parse or has duplicate keys, Kubernetes and
+  Dockerfile risks (no limits or probes, floating tags, root, privileged),
+  migrations that drop data, test or staging config pointing at production,
+  committed credentials, and locked dependencies with known vulnerabilities
+  (from the OSV database). Settings go in `[tool.prodigyqa.code]`; the new
+  `code` extra adds YAML (ADR 0015).
+- `prodigyqa mcp`: prodigyqa as an MCP server for coding agents, with
+  `run_tests`, `check`, `list_failures` and `get_failure` (ADR 0013).
+- An executor interface (start, run, collect, stop) with a local executor that
+  runs each job in a new process with a time limit; other backends register
+  under the `prodigyqa.executors` entry-point group (ADR 0012).
+- `prodigyqa check`: performance (LCP, CLS, TTFB, load), accessibility
+  (axe-core, WCAG 2.2 AA), security (HTTPS, mixed content, cookies, OWASP
+  headers) and reliability (page errors, console errors, failed requests) from
+  one page load, with one report and one exit code. `--json` for scripts and
+  agents.
+- A pytest plugin that turns every test outcome into a check, with
+  `--qa-report`, `--qa-profile` and `--qa-nfr`, and works with pytest-xdist.
+- A self-contained HTML report that opens on what needs attention, plus
+  `results.json` and `junit.xml`.
+- The `ui` fixture on Playwright, with role, label, text and test-id locators
+  and 1.x dict locators still accepted.
+- Locator files in TOML, JSON, YAML, CSV or Excel, used as `ui["login.email"]`.
+  Duplicate names and mixed strategies are errors at load (#25).
+- Grouped, runnable examples (#40).
+- A docs site at https://pyqa.github.io/prodigyqa/, built with Zensical and
+  published by a GitHub Pages workflow, with `/llms.txt` for agents.
+- `[tool.prodigyqa]` configuration with overridable thresholds.
+
+- Releases publish from a version tag through PyPI Trusted Publishing, with
+  signed attestations, after a maintainer approves; see CONTRIBUTING.md.
+
+### Changed
+
+- **Breaking:** 2.0 is a rewrite. Tests are plain pytest functions instead of
+  `unittest.TestCase` subclasses. See the migration guide.
+- **Breaking:** Python 3.11 or newer is required.
+- Packaged with `pyproject.toml` and uv; CI moved from Travis to GitHub
+  Actions with pinned actions and least-privilege tokens.
+
+### Removed
+
+- Selenium wrappers, the captcha reader and the 1.x modules. A test file that
+  fails to import now fails the run instead of erroring at collection (#12).
+
+[Unreleased]: https://github.com/pyqa/prodigyqa/compare/2.0.0...HEAD
+[2.0.0]: https://github.com/pyqa/prodigyqa/compare/1.2.0...2.0.0

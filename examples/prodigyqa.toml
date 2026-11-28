@@ -1,0 +1,11 @@
+# prodigyqa settings for the examples. In your project these usually live in
+# pyproject.toml under [tool.prodigyqa] instead.
+locators = ["locators/shop.toml"]
+
+[thresholds]
+lcp_ms = 2500
+
+[mcp]
+# Commands run from this file's directory. URLs (Streamable HTTP) work too.
+servers = ["python mcp/notes_server.py"]
+scenarios = "mcp/scenarios.toml"

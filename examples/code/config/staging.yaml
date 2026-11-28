@@ -1,0 +1,4 @@
+# Staging settings. One line points at production.
+database: postgres://shop@db-main.shop.internal:5432/shop
+cache: redis://cache.staging.shop.internal:6379
+search: https://search.prod.shop.internal

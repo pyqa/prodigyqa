@@ -1,0 +1,15 @@
+# Name each element once; tests use the names: ui["login.email"].
+# Each entry gives exactly one way to find the element.
+
+[login]
+email = { label = "Email" }
+submit = { role = "button", name = "Sign in" }
+welcome = { text = "Welcome back" }
+
+[nav]
+about = { role = "link", name = "About us" }
+
+[cart]
+badge = { test_id = "cart" }
+# Moving from a Selenium object repository? by and value still work:
+# badge = { by = "CSS_SELECTOR", value = "[data-testid=cart]" }

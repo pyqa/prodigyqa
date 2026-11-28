@@ -1,0 +1,50 @@
+# Migrating from prodigyqa 1.x
+
+prodigyqa 2.0 is a rewrite (see [ADR 0002](adr/0002-rewrite-as-2-0.md)). It keeps
+the idea of one install for UI, API and release checks, but it is built as a
+pytest plugin on current libraries. If you need 1.x, pin it:
+
+```bash
+pip install "prodigyqa<2"
+```
+
+## What replaced what
+
+| 1.x | 2.0 | Status |
+|-----|-----|--------|
+| `BrowserActions(unittest.TestCase)` on Selenium | the `ui` pytest fixture on Playwright | done |
+| Dict locators `{"locatorvalue": ..., "by": "By.ID"}` | role, label and text locators; old dicts still work through `ui.find(legacy_dict)` | done |
+| Browser opened in `__init__`, closed in `__del__` | fixtures open and close the browser, even when a test fails | done |
+| Errors caught with `except BaseException` | failures always surface with a clear message | done |
+| `pytest-html` report | `report.html`, `results.json` and JUnit XML from one result model | done |
+| Accessibility check (work in progress) | axe-core on every page in `prodigyqa check` | done |
+| `ApiTester` on `requests` | API track with spec-driven fuzzing | planned (2.0 beta) |
+| `ImageCompare` (SSIM) | visual check against approved baselines | planned |
+| `FilesCompare` (CSV, Excel, JSON) | data checks | planned |
+| `SpellChecker`, `Spider` | crawl and content checks | planned |
+| `Utilities.captcha_to_text` | dropped; tests should not solve CAPTCHAs | removed |
+
+## The same test, before and after
+
+1.x:
+
+```python
+from prodigyqa import BrowserActions
+
+
+class TestLogin(BrowserActions):
+    def test_login(self):
+        self.open("https://example.com/login")
+        self.send_keys({"locatorvalue": "email", "by": "By.ID"}, "me@example.com")
+        self.click({"locatorvalue": "submit", "by": "By.ID"})
+```
+
+2.0:
+
+```python
+def test_login(ui):
+    ui.open("https://example.com/login")
+    ui.find(label="Email").fill("me@example.com")
+    ui.find(role="button", name="Sign in").click()
+    ui.expect(ui.find(text="Welcome")).to_be_visible()
+```

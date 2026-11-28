@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Broken on purpose</title></head>
+<body>
+<main>
+  <h1>Broken on purpose</h1>
+  <!-- An image with no alt text: a critical axe violation. -->
+  <img src="/missing.png" width="10" height="10">
+  <script>console.error("checkout widget failed to start");</script>
+</main>
+</body>
+</html>

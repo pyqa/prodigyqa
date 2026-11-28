@@ -1,0 +1,172 @@
+[project]
+name = "prodigyqa"
+version = "2.0.0"
+description = "One pytest run, one verdict: UI tests plus every non-functional check (accessibility, performance, security, reliability) in a single report."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Revant" }]
+maintainers = [{ name = "Revant" }]
+keywords = [
+    "testing",
+    "pytest",
+    "playwright",
+    "accessibility",
+    "web-performance",
+    "security-headers",
+    "nfr",
+    "quality-gate",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: Pytest",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Testing :: Acceptance",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pytest>=8.4",
+]
+
+[project.optional-dependencies]
+# Browser testing and the page-level NFR checks (prodigyqa check).
+ui = [
+    "playwright>=1.65",
+    "pytest-playwright>=0.10",
+    "axe-playwright-python>=0.1.9",
+]
+# Locator files in YAML.
+yaml = ["pyyaml>=6.0.4"]
+# Locator files in Excel (.xlsx).
+excel = ["openpyxl>=3.1.5"]
+# Testing MCP servers (prodigyqa check --mcp, the mcp_server fixture).
+mcp = ["mcp>=2.3"]
+# Fuzzing APIs from their OpenAPI or GraphQL spec (prodigyqa check --api).
+api = ["schemathesis>=4.34"]
+# Reading YAML in the project checks (prodigyqa check --code). Everything else is built in.
+code = ["pyyaml>=6.0.4"]
+all = ["prodigyqa[ui,yaml,excel,mcp,api,code]"]
+
+[project.scripts]
+prodigyqa = "prodigyqa.cli:main"
+
+[project.entry-points.pytest11]
+prodigyqa = "prodigyqa.plugin"
+
+[project.urls]
+Homepage = "https://pyqa.github.io/prodigyqa/"
+Documentation = "https://pyqa.github.io/prodigyqa/"
+Source = "https://github.com/pyqa/prodigyqa"
+Issues = "https://github.com/pyqa/prodigyqa/issues"
+Changelog = "https://github.com/pyqa/prodigyqa/blob/master/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4",
+    "pytest>=9.2",
+    "coverage[toml]>=7.12",
+    "pytest-xdist>=3.8",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+    "types-openpyxl>=3.1.5.20261122",
+    # So the YAML, Excel, MCP and API tests always run.
+    "pyyaml>=6.0.4",
+    "openpyxl>=3.1.5",
+    "mcp>=2.3",
+    "schemathesis>=4.34",
+]
+docs = [
+    "zensical>=0.1.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "S",        # bandit security rules
+    "BLE",      # no blind except (1.x's worst habit)
+    "C4",       # comprehensions
+    "SIM",      # simplify
+    "PT",       # pytest style
+    "PERF",     # performance anti-patterns
+    "RUF",      # ruff-specific
+    "D",        # docstrings on the public API
+]
+ignore = [
+    "D105",     # magic methods need no docstring
+    "D107",     # __init__ is documented on the class
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D"]       # tests use bare assert and need no docstrings
+"docs/**" = ["S101", "D", "INP"]
+"examples/**" = ["S101", "D"]   # examples read like tests
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python.*"]  # ships no type hints
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["jsonschema.*"]  # comes with mcp; its stubs are a separate package
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.4"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+markers = ["ui: needs a real browser (prodigyqa[ui] and playwright install chromium)"]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+# Run as `coverage run -m pytest`: the plugin is imported through its entry
+# point before pytest-cov could start, so measure from process start instead.
+branch = true
+source = ["prodigyqa"]
+parallel = true
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
+
+[tool.prodigyqa.code]
+# prodigyqa checks its own files in CI. This example has problems on purpose.
+exclude = ["examples/code/*"]

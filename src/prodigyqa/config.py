@@ -1,0 +1,299 @@
+"""Project settings for prodigyqa, read from ``pyproject.toml`` or ``prodigyqa.toml``.
+
+Everything has a default, so most projects need no config at all. When you do
+need one, it lives next to your other tool settings:
+
+.. code-block:: toml
+
+    [tool.prodigyqa]
+    urls = ["https://staging.example.com/"]
+    profile = "release"
+
+    [tool.prodigyqa.thresholds]
+    lcp_ms = 3000
+
+    [tool.prodigyqa.mcp]
+    servers = ["uv run python server.py"]
+
+    [tool.prodigyqa.api]
+    specs = ["https://staging.example.com/openapi.json"]
+
+A ``prodigyqa.toml`` file takes the same keys without the ``[tool.prodigyqa]``
+prefix, and wins over ``pyproject.toml`` when both exist.
+"""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from prodigyqa.nfr.checks import Thresholds
+
+_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api", "code"}
+_MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
+_CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
+_API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+DEFAULT_SCENARIOS = "mcp-scenarios.toml"
+
+
+class ConfigError(ValueError):
+    """The config file has a mistake. The message says where and how to fix it."""
+
+
+@dataclass(frozen=True, slots=True)
+class MCPConfig:
+    """Settings for MCP server testing, from ``[tool.prodigyqa.mcp]``.
+
+    Attributes:
+        servers: Targets to check: URLs or command lines.
+        scenarios: The scenario file. Defaults to ``mcp-scenarios.toml`` when it exists.
+        contracts: Directory for approved contracts, one JSON file per server.
+        env: Names of environment variables a stdio server needs, beyond the
+            safe defaults. Values come from your environment, never from config.
+        ignore: Tool-poisoning rule ids to leave out, for a known false positive.
+    """
+
+    servers: tuple[str, ...] = ()
+    scenarios: str = ""
+    contracts: str = "prodigyqa-contracts"
+    env: tuple[str, ...] = ()
+    ignore: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class APIConfig:
+    """Settings for API fuzzing, from ``[tool.prodigyqa.api]``.
+
+    Attributes:
+        specs: OpenAPI or GraphQL specs to fuzz: URLs, or paths relative to the config.
+        base_url: Where the API is, when a spec is a file or names another server.
+        app: A Python WSGI or ASGI app as ``module:attribute``, tested in-process
+            with no server. Specs are then paths on the app, like ``/openapi.json``.
+        methods: HTTP methods to send. Only safe ones by default, so fuzzing never
+            creates, changes or deletes data unless you allow it. ``["*"]`` allows all.
+        headers: Headers for every request. Write secrets as ``${NAME}`` so the
+            value comes from your environment, never from the config.
+        examples: Generated cases per operation and phase.
+        max_time_s: Keep fuzzing each spec for this many seconds. Unset, the run
+            stops once the examples are done, which takes seconds on most APIs.
+        ignore: Failure codes to leave out, such as ``"ST103"``.
+    """
+
+    specs: tuple[str, ...] = ()
+    base_url: str = ""
+    app: str = ""
+    methods: tuple[str, ...] = SAFE_METHODS
+    headers: tuple[tuple[str, str], ...] = ()
+    examples: int = 50
+    max_time_s: float | None = None
+    ignore: tuple[str, ...] = ()
+
+    @property
+    def all_methods(self) -> bool:
+        """Whether every method, including the ones that change data, may be sent."""
+        return "*" in self.methods
+
+
+@dataclass(frozen=True, slots=True)
+class CodeConfig:
+    """Settings for the checks that read the project, from ``[tool.prodigyqa.code]``.
+
+    Every key is optional: the checks run with no config at all.
+
+    Attributes:
+        exclude: Glob patterns of files to leave out, like ``"tests/fixtures/*"``.
+        ignore: Rule ids or advisory ids to leave out, like ``"floating-image"``
+            or ``"GHSA-xxxx-xxxx-xxxx"``, for a known false positive.
+        skip: Whole checks to leave out, like ``"deploy-files"``.
+        allow_destructive: Migration files allowed to drop data, for a contract
+            step you have planned.
+        live_markers: Text that only ever appears in production settings, such as
+            your live database host. Test and staging config that contains it fails.
+        ignore_hosts: Hosts that look like production but aren't, such as a
+            shared read-only service.
+    """
+
+    exclude: tuple[str, ...] = ()
+    ignore: tuple[str, ...] = ()
+    skip: tuple[str, ...] = ()
+    allow_destructive: tuple[str, ...] = ()
+    live_markers: tuple[str, ...] = ()
+    ignore_hosts: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Config:
+    """Settings after defaults are applied."""
+
+    urls: tuple[str, ...] = ()
+    profile: str = "default"
+    report: str = "prodigyqa-report"
+    thresholds: Thresholds = field(default_factory=Thresholds)
+    locators: tuple[str, ...] = ()
+    mcp: MCPConfig = field(default_factory=MCPConfig)
+    api: APIConfig = field(default_factory=APIConfig)
+    code: CodeConfig = field(default_factory=CodeConfig)
+    source: Path | None = None
+
+    @property
+    def base(self) -> Path:
+        """The directory relative paths in the config are read from."""
+        return self.source.parent if self.source else Path.cwd()
+
+    def scenario_file(self) -> Path | None:
+        """The MCP scenario file to use, or None when there isn't one."""
+        if self.mcp.scenarios:
+            return self.base / self.mcp.scenarios
+        default = self.base / DEFAULT_SCENARIOS
+        return default if default.is_file() else None
+
+
+def _table(path: Path) -> dict[str, Any] | None:
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        msg = f"{path}: {exc}"
+        raise ConfigError(msg) from exc
+    if path.name == "pyproject.toml":
+        table = data.get("tool", {}).get("prodigyqa")
+        return table if isinstance(table, dict) else None
+    return data
+
+
+def find_config_file(start: Path) -> Path | None:
+    """Return the nearest ``prodigyqa.toml`` or ``pyproject.toml`` with a prodigyqa table."""
+    for directory in (start, *start.parents):
+        own = directory / "prodigyqa.toml"
+        if own.is_file():
+            return own
+        pyproject = directory / "pyproject.toml"
+        if pyproject.is_file() and _table(pyproject) is not None:
+            return pyproject
+    return None
+
+
+def _strings(value: Any, key: str, path: Path) -> tuple[str, ...]:
+    if isinstance(value, str):
+        return (value,)
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return tuple(value)
+    msg = f"{path}: {key} must be a string or a list of strings."
+    raise ConfigError(msg)
+
+
+def _mcp(raw: Any, path: Path) -> MCPConfig:
+    if not isinstance(raw, dict):
+        msg = f"{path}: mcp must be a table, like [tool.prodigyqa.mcp]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _MCP_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown mcp key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_MCP_KEYS))}."
+        )
+        raise ConfigError(msg)
+    return MCPConfig(
+        servers=_strings(raw.get("servers", []), "mcp.servers", path),
+        scenarios=str(raw.get("scenarios", "")),
+        contracts=str(raw.get("contracts", "prodigyqa-contracts")),
+        env=_strings(raw.get("env", []), "mcp.env", path),
+        ignore=_strings(raw.get("ignore", []), "mcp.ignore", path),
+    )
+
+
+def _api(raw: Any, path: Path) -> APIConfig:
+    if not isinstance(raw, dict):
+        msg = f"{path}: api must be a table, like [tool.prodigyqa.api]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _API_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown api key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_API_KEYS))}."
+        )
+        raise ConfigError(msg)
+    headers = raw.get("headers", {})
+    if not isinstance(headers, dict) or not all(isinstance(v, str) for v in headers.values()):
+        msg = (
+            f"{path}: api.headers must be a table of strings, "
+            'like { Authorization = "Bearer ${API_TOKEN}" }.'
+        )
+        raise ConfigError(msg)
+    methods = tuple(
+        m.upper() for m in _strings(raw.get("methods", list(SAFE_METHODS)), "api.methods", path)
+    )
+    examples, max_time = raw.get("examples", 50), raw.get("max_time_s")
+    if not isinstance(examples, int) or isinstance(examples, bool) or examples < 1:
+        msg = f"{path}: api.examples must be a whole number of at least 1."
+        raise ConfigError(msg)
+    if max_time is not None and (
+        not isinstance(max_time, int | float) or isinstance(max_time, bool) or max_time < 1
+    ):
+        msg = f"{path}: api.max_time_s must be a number of seconds, at least 1."
+        raise ConfigError(msg)
+    return APIConfig(
+        specs=_strings(raw.get("specs", []), "api.specs", path),
+        base_url=str(raw.get("base_url", "")),
+        app=str(raw.get("app", "")),
+        methods=methods,
+        headers=tuple(sorted(headers.items())),
+        examples=examples,
+        max_time_s=None if max_time is None else float(max_time),
+        ignore=tuple(c.upper() for c in _strings(raw.get("ignore", []), "api.ignore", path)),
+    )
+
+
+def _code(raw: Any, path: Path) -> CodeConfig:
+    if not isinstance(raw, dict):
+        msg = f"{path}: code must be a table, like [tool.prodigyqa.code]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _CODE_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown code key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_CODE_KEYS))}."
+        )
+        raise ConfigError(msg)
+    values = {key: _strings(raw.get(key, []), f"code.{key}", path) for key in _CODE_KEYS}
+    return CodeConfig(**values)
+
+
+def load_config(start: Path | None = None) -> Config:
+    """Load the nearest config, or the defaults when there is none."""
+    path = find_config_file((start or Path.cwd()).resolve())
+    if path is None:
+        return Config()
+    table = _table(path) or {}
+    unknown = sorted(set(table) - _KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown key(s) {', '.join(unknown)}. Valid keys: {', '.join(sorted(_KEYS))}."
+        )
+        raise ConfigError(msg)
+    profile = table.get("profile", "default")
+    if profile not in ("default", "release"):
+        msg = f"{path}: profile must be 'default' or 'release', got {profile!r}."
+        raise ConfigError(msg)
+    raw_thresholds = table.get("thresholds", {})
+    if not isinstance(raw_thresholds, dict):
+        msg = f"{path}: thresholds must be a table."
+        raise ConfigError(msg)
+    try:
+        thresholds = Thresholds.from_mapping(raw_thresholds)
+    except (TypeError, ValueError) as exc:
+        msg = f"{path}: {exc}"
+        raise ConfigError(msg) from exc
+    return Config(
+        urls=_strings(table.get("urls", []), "urls", path),
+        profile=str(profile),
+        report=str(table.get("report", "prodigyqa-report")),
+        thresholds=thresholds,
+        locators=_strings(table.get("locators", []), "locators", path),
+        mcp=_mcp(table.get("mcp", {}), path),
+        api=_api(table.get("api", {}), path),
+        code=_code(table.get("code", {}), path),
+        source=path,
+    )
