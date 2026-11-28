@@ -1,0 +1,77 @@
+# Docs site, built with Zensical (ADR 0010) and published to GitHub Pages by
+# .github/workflows/docs.yml. Preview locally: uv run --group docs zensical serve
+[project]
+site_name = "prodigyqa"
+site_description = "Check every non-functional requirement in one go."
+site_url = "https://pyqa.github.io/prodigyqa/"
+repo_url = "https://github.com/pyqa/prodigyqa"
+repo_name = "pyqa/prodigyqa"
+edit_uri = "edit/2.0/docs/"
+docs_dir = "docs"
+site_dir = "site"
+
+nav = [
+  { "Home" = "index.md" },
+  { "Quickstart" = "quickstart.md" },
+  { "Guides" = [
+    { "The NFR check" = "guide/nfr-check.md" },
+    { "Browser tests" = "guide/browser.md" },
+    { "Locator files" = "guide/locators.md" },
+    { "Reports" = "guide/reports.md" },
+    { "Configuration" = "guide/config.md" },
+  ] },
+  { "Reference" = [
+    { "CLI and results" = "reference/cli.md" },
+  ] },
+  { "Migrating from 1.x" = "migration.md" },
+  { "Decisions" = [
+    { "Index" = "adr/README.md" },
+    { "0001 Record decisions" = "adr/0001-record-architecture-decisions.md" },
+    { "0002 Rewrite as 2.0" = "adr/0002-rewrite-as-2-0.md" },
+    { "0003 Packaging and Python" = "adr/0003-packaging-uv-and-python-3-11.md" },
+    { "0004 CI" = "adr/0004-ci-on-github-actions.md" },
+    { "0005 One result model" = "adr/0005-one-result-model.md" },
+    { "0006 pytest plugin core" = "adr/0006-pytest-plugin-core.md" },
+    { "0007 Playwright backend" = "adr/0007-playwright-backend.md" },
+    { "0008 One-command NFR check" = "adr/0008-one-command-nfr-check.md" },
+    { "0009 Locator files" = "adr/0009-locator-files.md" },
+    { "0010 Docs site" = "adr/0010-docs-site-zensical.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true

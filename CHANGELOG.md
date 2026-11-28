@@ -22,6 +22,8 @@ All notable changes are recorded here. The format follows
 - Locator files in TOML, JSON, YAML, CSV or Excel, used as `ui["login.email"]`.
   Duplicate names and mixed strategies are errors at load (#25).
 - Grouped, runnable examples (#40).
+- A docs site at https://pyqa.github.io/prodigyqa/, built with Zensical and
+  published by a GitHub Pages workflow, with `/llms.txt` for agents.
 - `[tool.prodigyqa]` configuration with overridable thresholds.
 
 ### Changed

@@ -35,7 +35,7 @@ jobs:
       - name: Audit our workflows with zizmor
         env:
           GH_TOKEN: ${{ github.token }}  # read-only; lets zizmor check for impostor commits
-        run: uvx zizmor@1.33.1 --min-severity=medium .github/workflows/ci.yml
+        run: uvx zizmor@1.33.1 --min-severity=medium .github/workflows/ci.yml .github/workflows/docs.yml
 
   test:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
