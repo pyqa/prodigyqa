@@ -54,7 +54,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync
-      - run: uv run pytest -n auto --cov --cov-report=term --cov-report=xml
+      - run: uv run coverage run -m pytest -n auto
+      - run: uv run coverage combine
+      - run: uv run coverage report
 
   build:
     name: Build and check the distribution

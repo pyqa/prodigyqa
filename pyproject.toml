@@ -50,7 +50,7 @@ Changelog = "https://github.com/pyqa/prodigyqa/blob/2.0/CHANGELOG.md"
 dev = [
     "mypy>=2.4",
     "pytest>=9.2",
-    "pytest-cov>=7.1",
+    "coverage[toml]>=7.12",
     "pytest-xdist>=3.8",
     "ruff>=0.17.6",
 ]
@@ -110,10 +110,15 @@ xfail_strict = true
 filterwarnings = ["error"]
 
 [tool.coverage.run]
+# Run as `coverage run -m pytest`: the plugin is imported through its entry
+# point before pytest-cov could start, so measure from process start instead.
 branch = true
 source = ["prodigyqa"]
+parallel = true
+patch = ["subprocess"]
 
 [tool.coverage.report]
+fail_under = 90
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
