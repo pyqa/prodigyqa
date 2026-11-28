@@ -1420,6 +1420,9 @@ all = [
 api = [
     { name = "schemathesis" },
 ]
+code = [
+    { name = "pyyaml" },
+]
 excel = [
     { name = "openpyxl" },
 ]
@@ -1459,13 +1462,14 @@ requires-dist = [
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3" },
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1.5" },
     { name = "playwright", marker = "extra == 'ui'", specifier = ">=1.65" },
-    { name = "prodigyqa", extras = ["ui", "yaml", "excel", "mcp", "api"], marker = "extra == 'all'" },
+    { name = "prodigyqa", extras = ["ui", "yaml", "excel", "mcp", "api", "code"], marker = "extra == 'all'" },
     { name = "pytest", specifier = ">=8.4" },
     { name = "pytest-playwright", marker = "extra == 'ui'", specifier = ">=0.10" },
+    { name = "pyyaml", marker = "extra == 'code'", specifier = ">=6.0.4" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0.4" },
     { name = "schemathesis", marker = "extra == 'api'", specifier = ">=4.34" },
 ]
-provides-extras = ["ui", "yaml", "excel", "mcp", "api", "all"]
+provides-extras = ["ui", "yaml", "excel", "mcp", "api", "code", "all"]
 
 [package.metadata.requires-dev]
 dev = [

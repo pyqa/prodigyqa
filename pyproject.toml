@@ -53,7 +53,9 @@ excel = ["openpyxl>=3.1.5"]
 mcp = ["mcp>=2.3"]
 # Fuzzing APIs from their OpenAPI or GraphQL spec (prodigyqa check --api).
 api = ["schemathesis>=4.34"]
-all = ["prodigyqa[ui,yaml,excel,mcp,api]"]
+# Reading YAML in the project checks (prodigyqa check --code). Everything else is built in.
+code = ["pyyaml>=6.0.4"]
+all = ["prodigyqa[ui,yaml,excel,mcp,api,code]"]
 
 [project.scripts]
 prodigyqa = "prodigyqa.cli:main"
