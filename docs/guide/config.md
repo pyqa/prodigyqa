@@ -17,6 +17,15 @@ cls = 0.1                # Cumulative Layout Shift gate
 ttfb_ms = 800            # time to first byte, warning
 load_ms = 5000           # page load, warning
 a11y_fail_impact = "serious"   # axe impact that fails: minor, moderate, serious, critical
+mcp_call_p95_ms = 1000   # MCP tool call p95 from your scenarios, warning
+mcp_list_ms = 1000       # slowest MCP listing, warning
+
+[tool.prodigyqa.mcp]     # see "Testing MCP servers"
+servers = ["uv run python server.py"]   # commands run from this file's directory
+scenarios = "mcp-scenarios.toml"
+contracts = "prodigyqa-contracts"
+env = ["API_BASE_URL"]   # extra variables a stdio server may see, by name
+ignore = []              # tool-poisoning rule ids to silence
 ```
 
 An unknown key is an error that lists the valid ones.
@@ -27,4 +36,6 @@ An unknown key is an error that lists the valid ones.
 | --- | --- | --- |
 | `--qa-report DIR` | `qa_report` | write the report to DIR |
 | `--qa-profile release` | `qa_profile` | fail on warnings |
-| `--qa-nfr` | `qa_nfr = true` | check every page the `ui` fixture opens |
+| `--qa-nfr` | `qa_nfr = true` | check every page the `ui` fixture opens, and the MCP servers in your config |
+| `--qa-mcp TARGET` | `qa_mcp` (one per line) | run the five MCP gates on TARGET and give it to the `mcp_server` fixture |
+| `--qa-update-contract` | | approve the MCP servers' current contract |

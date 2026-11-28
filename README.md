@@ -30,6 +30,10 @@ problem. Nothing else to configure.
   (LCP, CLS), runs axe-core's WCAG 2.2 AA rules, checks HTTPS, cookies and
   security headers, and catches page errors and failing requests, all from one
   page load.
+- **MCP servers too.** `prodigyqa check --mcp "uv run python server.py"`
+  pins the server's tool contract, checks it against the MCP spec, runs your
+  scenarios, measures latency and scans everything the model reads for hidden
+  instructions (tool poisoning).
 - **A pytest plugin, not a new runner.** Install it and every test outcome
   lands in the same report. Add `--qa-nfr` and every page your tests open is
   checked too.
@@ -54,8 +58,8 @@ prodigyqa check --tests examples/ui
 ## Documentation
 
 - [Quickstart](docs/quickstart.md)
-- [Guides](docs/guide/nfr-check.md): the NFR check, browser tests, locator
-  files, reports and configuration
+- [Guides](docs/guide/nfr-check.md): the NFR check, browser tests, MCP
+  servers, locator files, reports and configuration
 - [CLI and results reference](docs/reference/cli.md)
 - [Why it works this way](docs/adr/README.md): architecture decision records
 

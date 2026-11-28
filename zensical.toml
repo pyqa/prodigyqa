@@ -16,6 +16,7 @@ nav = [
   { "Guides" = [
     { "The NFR check" = "guide/nfr-check.md" },
     { "Browser tests" = "guide/browser.md" },
+    { "MCP servers" = "guide/mcp.md" },
     { "Locator files" = "guide/locators.md" },
     { "Reports" = "guide/reports.md" },
     { "Configuration" = "guide/config.md" },
@@ -36,6 +37,7 @@ nav = [
     { "0008 One-command NFR check" = "adr/0008-one-command-nfr-check.md" },
     { "0009 Locator files" = "adr/0009-locator-files.md" },
     { "0010 Docs site" = "adr/0010-docs-site-zensical.md" },
+    { "0011 MCP server testing" = "adr/0011-mcp-server-testing.md" },
   ] },
 ]
 

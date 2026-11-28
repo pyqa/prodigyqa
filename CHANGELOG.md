@@ -9,6 +9,11 @@ All notable changes are recorded here. The format follows
 ### Added
 
 - The project is now licensed under the Apache License 2.0.
+- MCP server testing: `prodigyqa check --mcp TARGET` runs five gates from one
+  connection (contract, conformance, scenarios, latency and tool poisoning),
+  with approved contracts in `prodigyqa-contracts/`, scenario files, the
+  `mcp_server` fixture, `--qa-mcp` and `[tool.prodigyqa.mcp]`. Needs the new
+  `mcp` extra (ADR 0011).
 - `prodigyqa check`: performance (LCP, CLS, TTFB, load), accessibility
   (axe-core, WCAG 2.2 AA), security (HTTPS, mixed content, cookies, OWASP
   headers) and reliability (page errors, console errors, failed requests) from

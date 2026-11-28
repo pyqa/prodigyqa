@@ -2,13 +2,14 @@
 
 > prodigyqa is a Python test framework that checks every non-functional requirement in one go. `prodigyqa check` loads each page once and checks performance (Core Web Vitals LCP and CLS), accessibility (axe-core, WCAG 2.2 AA), security (HTTPS, cookies, OWASP security headers) and reliability (page errors, failing requests), then writes one report with one exit code. It is also a pytest plugin with Playwright-based browser tests.
 
-Install with `pip install 'prodigyqa[ui]'` and `playwright install chromium`. Python 3.11+. Run `prodigyqa check URL --tests tests/ --json` for machine-readable results: exit 0 passed, 1 failed, 2 usage or setup problem, 3 internal error. A `skipped` check was not measured; it is not a pass.
+It also tests MCP servers: `prodigyqa check --mcp "uv run python server.py"` (needs `prodigyqa[mcp]`) checks the tool contract, spec conformance, scenarios, latency and tool poisoning. Install with `pip install 'prodigyqa[ui]'` and `playwright install chromium`. Python 3.11+. Run `prodigyqa check URL --tests tests/ --json` for machine-readable results: exit 0 passed, 1 failed, 2 usage or setup problem, 3 internal error. A `skipped` check was not measured; it is not a pass.
 
 ## Docs
 
 - [Quickstart](https://pyqa.github.io/prodigyqa/quickstart/): install, check a page, write a browser test, run in CI
 - [The NFR check](https://pyqa.github.io/prodigyqa/guide/nfr-check/): what each check fails and warns on, and its limits
 - [Browser tests](https://pyqa.github.io/prodigyqa/guide/browser/): the `ui` fixture and locator strategies
+- [Testing MCP servers](https://pyqa.github.io/prodigyqa/guide/mcp/): `prodigyqa check --mcp TARGET`, the five gates, scenario files, approved contracts and the `mcp_server` fixture
 - [Locator files](https://pyqa.github.io/prodigyqa/guide/locators/): named locators in TOML, JSON, YAML, CSV or Excel
 - [Configuration](https://pyqa.github.io/prodigyqa/guide/config/): `[tool.prodigyqa]` keys and thresholds
 - [CLI and results reference](https://pyqa.github.io/prodigyqa/reference/cli/): exit codes and the `results.json` schema

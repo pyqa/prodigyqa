@@ -16,6 +16,7 @@ they change it.
 | [0008](0008-one-command-nfr-check.md) | Check every NFR from one page load, in one command | Accepted |
 | [0009](0009-locator-files.md) | Named locators in files, with ambiguity as an error | Accepted |
 | [0010](0010-docs-site-zensical.md) | Publish the docs with Zensical on GitHub Pages | Accepted |
+| [0011](0011-mcp-server-testing.md) | Test MCP servers with five gates from one connection | Accepted |
 
 ## Writing a new record
 

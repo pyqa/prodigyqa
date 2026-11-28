@@ -3,8 +3,9 @@
 ## `prodigyqa check`
 
 ```text
-prodigyqa check [URL ...] [--tests PATH] [--profile {default,release}]
-                [--report DIR] [--browser {chromium,firefox,webkit}] [--json]
+prodigyqa check [URL ...] [--tests PATH] [--mcp TARGET] [--update-contract]
+                [--profile {default,release}] [--report DIR]
+                [--browser {chromium,firefox,webkit}] [--json]
 ```
 
 | Exit code | Means |
@@ -14,8 +15,12 @@ prodigyqa check [URL ...] [--tests PATH] [--profile {default,release}]
 | 2 | usage or setup problem, with the fix on stderr (nothing to check, bad config, browser not installed) |
 | 3 | internal error in prodigyqa; please report it |
 
-With no URL and no `--tests`, the URLs come from `urls` in
-[configuration](../guide/config.md).
+With no URL, `--tests` or `--mcp`, the URLs come from `urls` and the MCP
+servers from `[tool.prodigyqa.mcp] servers` in
+[configuration](../guide/config.md). `--mcp` takes a URL (Streamable HTTP) or
+a command (stdio) and is repeatable; see [Testing MCP servers](../guide/mcp.md).
+A server that can't be reached is one `errored` check named `mcp-server`, with
+what the server wrote to stderr.
 
 ## `results.json`
 

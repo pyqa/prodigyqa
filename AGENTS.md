@@ -22,6 +22,13 @@ that use prodigyqa to test someone else's project. Humans: see
   add sleeps.
 - Shared locators go in a locator file listed under `[tool.prodigyqa]
   locators`, used as `ui["group.name"]`. Never define a name twice.
+- MCP servers: `prodigyqa check --mcp "<command or URL>" --json` (needs
+  `prodigyqa[mcp]`). The first run writes `prodigyqa-contracts/<server>.json`;
+  commit it. Never run `--update-contract` to make a failing `mcp-contract`
+  pass unless the person asked for that change: the failure means clients
+  break. Put tool expectations in `mcp-scenarios.toml`, and test tools in
+  pytest with the `mcp_server` fixture (`call = mcp_server.call("tool",
+  arg=1)`; check `call.ok` and `call.structured`).
 
 ## Working on prodigyqa itself
 
@@ -47,6 +54,9 @@ All of these must pass before you commit. Coverage floor is 90%.
 - `src/prodigyqa/nfr/`: `visit.py` (evidence), `checks.py` (pure check
   functions), `probe.py` (Playwright listener), `browse.py` (URL runner).
 - `src/prodigyqa/ui/`: locators, the `UI` class, locator files.
+- `src/prodigyqa/mcp/`: `snapshot.py` (evidence), `session.py` (sync client),
+  `probe.py` (one connection), `checks.py` (the five pure gates),
+  `scenarios.py`, `run.py`.
 - `src/prodigyqa/report/`: HTML, JSON and JUnit output.
 - `src/prodigyqa/cli.py`, `src/prodigyqa/config.py`.
 - `tests/` unit tests; `tests/browser/` real-browser tests (marked `ui`);
@@ -57,7 +67,9 @@ All of these must pass before you commit. Coverage floor is 90%.
 - Python 3.11+, strict mypy, ruff with the repo's config. Google-style
   docstrings on public code.
 - Checks are pure functions `(PageVisit, Thresholds) -> CheckResult`. They
-  must not touch the browser. Test them with hand-built `PageVisit`s.
+  must not touch the browser. Test them with hand-built `PageVisit`s. MCP
+  gates take a `ServerSnapshot` the same way, and the probe must never call a
+  tool that could change something.
 - If a check can't measure something, return `Status.SKIPPED` with the reason.
 - Never put secrets in evidence or reports: no cookie values, query strings,
   `Authorization` or `Set-Cookie` headers, or page HTML.
