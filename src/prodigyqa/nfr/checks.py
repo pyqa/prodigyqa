@@ -50,6 +50,10 @@ class Thresholds:
     """Load event end, warning. A loose budget that catches regressions."""
     a11y_fail_impact: str = "serious"
     """axe impact at or above which a violation fails rather than warns."""
+    mcp_call_p95_ms: float = 1000.0
+    """MCP tool call p95 from your scenarios, warning. A loose budget for agent loops."""
+    mcp_list_ms: float = 1000.0
+    """Slowest MCP ``*/list`` round trip, warning. Clients list on every connection."""
 
     @classmethod
     def from_mapping(cls, values: dict[str, Any]) -> Thresholds:
