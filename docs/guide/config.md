@@ -20,7 +20,7 @@ load_ms = 5000           # page load, warning
 a11y_fail_impact = "serious"   # axe impact that fails: minor, moderate, serious, critical
 mcp_call_p95_ms = 1000   # MCP tool call p95 from your scenarios, warning
 mcp_list_ms = 1000       # slowest MCP listing, warning
-api_response_ms = 1000   # slowest API response while fuzzing, warning
+api_response_ms = 1000   # slowest API response, fuzzing or api fixture, warning
 
 [tool.prodigyqa.selenium]   # see "Selenium and Grids"
 browser = "chrome"          # chrome, firefox or edge

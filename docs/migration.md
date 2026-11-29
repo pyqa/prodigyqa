@@ -18,7 +18,7 @@ pip install "prodigyqa<2"
 | Errors caught with `except BaseException` | failures always surface with a clear message | done |
 | `pytest-html` report | `report.html`, `results.json` and JUnit XML from one result model | done |
 | Accessibility check (work in progress) | axe-core on every page in `prodigyqa check` | done |
-| `ApiTester` on `requests` | API fuzzing from the spec with `prodigyqa check --api` ([API guide](guide/api.md)) | done |
+| `ApiTester` on `requests` | The `api` fixture on httpx, checked against your spec, and API fuzzing with `prodigyqa check --api` ([API guide](guide/api.md)) | done |
 | `ImageCompare` (SSIM) | `visual.check()` and baselines, or `compare_images()` ([visual guide](guide/visual.md)) | done |
 | `FilesCompare` (CSV, Excel, JSON) | `assert_same()` and `[[tool.prodigyqa.data]]` ([data guide](guide/data.md)) | done |
 | `SpellChecker`, `Spider` | `prodigyqa check URL --crawl`: `broken-links` and `spelling` ([crawl guide](guide/crawl.md)) | done |

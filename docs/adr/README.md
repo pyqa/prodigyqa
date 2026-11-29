@@ -27,6 +27,7 @@ they change it.
 | [0019](0019-selenium-backend.md) | Add Selenium as a second browser backend, behind the same `ui` | Accepted |
 | [0020](0020-cli-through-executors.md) | Let `prodigyqa check` run through an executor, with Docker built in | Accepted |
 | [0021](0021-visual-check.md) | Check how pages look against approved baselines, with pixelmatch's algorithm in numpy | Accepted |
+| [0022](0022-api-fixture.md) | Hand-written API tests on httpx, checked against the spec | Accepted |
 
 ## Writing a new record
 

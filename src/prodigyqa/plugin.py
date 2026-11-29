@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
     from _pytest.terminal import TerminalReporter
 
+    from prodigyqa.api.client import API
     from prodigyqa.mcp import MCPSession
     from prodigyqa.ui import UI
     from prodigyqa.ui.selenium import SeleniumUI
@@ -55,6 +56,7 @@ CONFIG_KEY = pytest.StashKey[Config]()
 """The project's prodigyqa settings, loaded once per session."""
 
 _PROPERTY = "prodigyqa"
+_UNSET = object()
 _MAX_TRACEBACK = 20_000
 _PROFILES = ("default", "release")
 
@@ -597,6 +599,50 @@ class Visual:
 def visual(request: pytest.FixtureRequest) -> Visual:
     """Compare the ``ui`` page, or any image, with its approved baseline."""
     return Visual(request)
+
+
+_API_SPEC_KEY = pytest.StashKey[Any]()
+"""The OpenAPI spec the ``api`` fixture checks against, loaded once per session."""
+
+
+@pytest.fixture
+def api(request: pytest.FixtureRequest) -> Iterator[API]:
+    """Call your API from a test: timed, and checked against the spec in ``[tool.prodigyqa.api]``.
+
+    Example:
+        .. code-block:: python
+
+            def test_item(api):
+                api.get("/items/7").expect_status(200).expect_json(name="item 7")
+    """
+    try:
+        import httpx  # noqa: F401
+        import jsonschema_rs  # noqa: F401
+    except ImportError:
+        from prodigyqa.api.client import INSTALL_HINT
+
+        pytest.fail(INSTALL_HINT, pytrace=False)
+    from prodigyqa.api.client import API, APIError
+
+    config = request.config
+    settings = config.stash.get(CONFIG_KEY, None) or Config()
+    cached = config.stash.get(_API_SPEC_KEY, _UNSET)
+    try:
+        spec: Any = True if cached is _UNSET else cached
+        client = API(settings.api, base=settings.base, spec=spec)
+    except APIError as exc:
+        pytest.fail(f"api fixture: {exc}", pytrace=False)
+    if cached is _UNSET:
+        config.stash[_API_SPEC_KEY] = client.spec
+    try:
+        yield client
+    finally:
+        client.close()
+        for result in client.checks(
+            request.node.nodeid, slow_ms=settings.thresholds.api_response_ms
+        ):
+            payload = {"type": "check", "result": _plain(result.to_dict())}
+            request.node.user_properties.append((_PROPERTY, payload))
 
 
 _UI_INSTALL_HINT = (

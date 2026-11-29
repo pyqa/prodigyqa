@@ -51,8 +51,9 @@ yaml = ["pyyaml>=6.0.4"]
 excel = ["openpyxl>=3.1.5"]
 # Testing MCP servers (prodigyqa check --mcp, the mcp_server fixture).
 mcp = ["mcp>=2.3"]
-# Fuzzing APIs from their OpenAPI or GraphQL spec (prodigyqa check --api).
-api = ["schemathesis>=4.34"]
+# API testing: fuzzing from an OpenAPI or GraphQL spec (prodigyqa check --api),
+# and the api fixture for hand-written tests, checked against the spec.
+api = ["schemathesis>=4.34", "httpx>=0.28", "jsonschema-rs>=0.63"]
 # Reading YAML in the project checks (prodigyqa check --code). Everything else is built in.
 code = ["pyyaml>=6.0.4"]
 # Selenium as the browser backend, locally or on a Selenium Grid (backend = "selenium").

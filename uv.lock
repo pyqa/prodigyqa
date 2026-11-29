@@ -1703,6 +1703,8 @@ dependencies = [
 [package.optional-dependencies]
 all = [
     { name = "axe-playwright-python" },
+    { name = "httpx" },
+    { name = "jsonschema-rs" },
     { name = "mcp" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1716,6 +1718,8 @@ all = [
     { name = "selenium" },
 ]
 api = [
+    { name = "httpx" },
+    { name = "jsonschema-rs" },
     { name = "schemathesis" },
 ]
 code = [
@@ -1776,6 +1780,8 @@ docs = [
 requires-dist = [
     { name = "axe-playwright-python", marker = "extra == 'selenium'", specifier = ">=0.1.9" },
     { name = "axe-playwright-python", marker = "extra == 'ui'", specifier = ">=0.1.9" },
+    { name = "httpx", marker = "extra == 'api'", specifier = ">=0.28" },
+    { name = "jsonschema-rs", marker = "extra == 'api'", specifier = ">=0.63" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3" },
     { name = "numpy", marker = "extra == 'visual'", specifier = ">=2.1" },
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1.5" },
