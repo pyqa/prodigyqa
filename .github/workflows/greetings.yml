@@ -8,6 +8,6 @@ jobs:
     steps:
     - uses: actions/first-interaction@v3
       with:
-        repo-token: ${{ secrets.GITHUB_TOKEN }}
-        issue-message: 'Thank you so much for your first observation.'' first issue'
-        pr-message: 'Thanks a ton for your contributions'' first pr'
+        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        issue_message: 'Thank you so much for your first observation.'' first issue'
+        pr_message: 'Thanks a ton for your contributions'' first pr'
