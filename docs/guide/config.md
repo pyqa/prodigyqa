@@ -28,6 +28,12 @@ headless = true
 remote_url = ""             # a Selenium Grid; ${NAME} comes from your environment
 timeout_s = 10              # how long actions and expect wait
 
+[tool.prodigyqa.visual]     # see "Visual checks"
+baselines = "prodigyqa-baselines"
+tolerance = 0.001           # share of pixels that may change
+threshold = 0.1             # how far a pixel's colour may move first
+mask = ["#clock"]           # CSS selectors to leave out
+
 [tool.prodigyqa.executor]   # see "Where checks run"; having it runs every check there
 name = "docker"             # local, docker, or one a plugin adds
 image = "ghcr.io/acme/shop-tests:1.4"
@@ -81,3 +87,4 @@ An unknown key is an error that lists the valid ones.
 | `--qa-api SPEC` | | fuzz the API that SPEC describes, with the settings in `[tool.prodigyqa.api]` |
 | `--qa-backend selenium` | `qa_backend` | drive the `ui` fixture's browser with Selenium instead of Playwright |
 | `--qa-update-contract` | | approve the MCP servers' current contract |
+| `--qa-update-baselines` | | approve the screenshots `visual.check()` takes as the baselines |

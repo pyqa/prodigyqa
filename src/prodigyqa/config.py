@@ -51,6 +51,7 @@ _KEYS = {
     "backend",
     "selenium",
     "executor",
+    "visual",
 }
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
 _CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
@@ -58,6 +59,7 @@ _API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_
 _AI_KEYS = {"budget_usd", "tokens_per_test", "prices", "hosts"}
 _CRAWL_KEYS = {"max_pages", "words", "exclude", "external"}
 _SELENIUM_KEYS = {"browser", "headless", "remote_url", "timeout_s"}
+_VISUAL_KEYS = {"baselines", "tolerance", "threshold", "mask"}
 BACKENDS = ("playwright", "selenium")
 SELENIUM_BROWSERS = ("chrome", "firefox", "edge")
 _DATA_KEYS = {"expected", "actual", "key", "ignore", "tolerance", "sheet"}
@@ -223,6 +225,26 @@ class SeleniumConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class VisualConfig:
+    """Settings for the visual check, from ``[tool.prodigyqa.visual]``.
+
+    Attributes:
+        baselines: The directory of approved screenshots, relative to the
+            config file. Commit it with the code.
+        tolerance: The share of pixels, from 0 to 1, that may change before
+            the check fails. The default, 0.001, is one pixel in a thousand.
+        threshold: How far a pixel's colour may move, from 0 to 1, before it
+            counts as changed, so anti-aliasing doesn't.
+        mask: CSS selectors of parts to leave out on every page, like a clock.
+    """
+
+    baselines: str = "prodigyqa-baselines"
+    tolerance: float = 0.001
+    threshold: float = 0.1
+    mask: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class ExecutorConfig:
     """Where ``prodigyqa check`` runs, from ``[tool.prodigyqa.executor]``.
 
@@ -278,6 +300,7 @@ class Config:
     backend: str = "playwright"
     selenium: SeleniumConfig = field(default_factory=SeleniumConfig)
     executor: ExecutorConfig = field(default_factory=ExecutorConfig)
+    visual: VisualConfig = field(default_factory=VisualConfig)
     source: Path | None = None
 
     @property
@@ -527,6 +550,37 @@ def _selenium(raw: Any, path: Path) -> SeleniumConfig:
     )
 
 
+def _visual(raw: Any, path: Path) -> VisualConfig:
+    if raw is None:
+        return VisualConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: visual must be a table, like [tool.prodigyqa.visual]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _VISUAL_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown visual key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_VISUAL_KEYS))}."
+        )
+        raise ConfigError(msg)
+    baselines = raw.get("baselines", "prodigyqa-baselines")
+    if not isinstance(baselines, str) or not baselines:
+        msg = f'{path}: visual.baselines must be a directory, like "prodigyqa-baselines".'
+        raise ConfigError(msg)
+    shares = {}
+    for key, default in (("tolerance", 0.001), ("threshold", 0.1)):
+        shares[key] = _number(raw.get(key, default), f"visual.{key}", path)
+        if shares[key] > 1:
+            msg = f"{path}: visual.{key} is a share from 0 to 1, like 0.001; got {shares[key]:g}."
+            raise ConfigError(msg)
+    return VisualConfig(
+        baselines=baselines,
+        tolerance=shares["tolerance"],
+        threshold=shares["threshold"],
+        mask=_strings(raw.get("mask", []), "visual.mask", path),
+    )
+
+
 def _executor(raw: Any, path: Path) -> ExecutorConfig:
     if raw is None:
         return ExecutorConfig()
@@ -627,5 +681,6 @@ def load_config(start: Path | None = None) -> Config:
         backend=str(backend),
         selenium=_selenium(table.get("selenium"), path),
         executor=_executor(table.get("executor"), path),
+        visual=_visual(table.get("visual"), path),
         source=path,
     )

@@ -10,7 +10,6 @@ from prodigyqa.nfr.checks import (
     check_performance,
     check_reliability,
     check_security,
-    planned_checks,
 )
 from prodigyqa.nfr.visit import keep_security_headers, redact_url
 from prodigyqa.results import Category, CheckResult, Status
@@ -190,12 +189,6 @@ def test_a_crashing_check_is_reported_not_raised() -> None:
     assert result.status is Status.ERRORED
     assert "KeyError" in result.message
     assert result.name == "broken"
-
-
-def test_planned_checks_are_named_not_hidden() -> None:
-    results = planned_checks("site")
-    assert {r.category for r in results} == {Category.VISUAL}
-    assert all(r.status is Status.SKIPPED and not r.gate for r in results)
 
 
 def test_check_page_loads_entry_point_checks(monkeypatch: pytest.MonkeyPatch) -> None:

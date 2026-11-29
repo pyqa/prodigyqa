@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import shutil
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -93,3 +94,15 @@ def test_the_nfr_check_reads_the_same_page_the_same_way(site_url: str) -> None:
     broken = {c.name: c for c in check_urls([f"{site_url}/broken.html"], selenium=_CHROME)}
     assert broken["accessibility"].findings[0].rule == "image-alt"
     assert {f.rule for f in broken["reliability"].findings} == {"console-error", "http-error"}
+
+
+def test_the_visual_check_on_selenium(tmp_path: Path, site_url: str) -> None:
+    from prodigyqa.config import VisualConfig
+    from prodigyqa.visual import PageShots
+
+    _need_chrome()
+    url = f"{site_url}/index.html"
+    for update in (True, False):
+        shots = PageShots(VisualConfig(), tmp_path, update=update)
+        results = check_urls([url], selenium=_CHROME, shots=shots)
+        assert next(c for c in results if c.name == "visual").status is Status.PASSED

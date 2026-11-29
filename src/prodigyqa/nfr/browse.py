@@ -12,10 +12,12 @@ from prodigyqa.nfr.checks import Thresholds, check_page
 from prodigyqa.nfr.probe import PageProbe
 from prodigyqa.nfr.visit import redact_url
 from prodigyqa.results import Category, CheckResult, Status
+from prodigyqa.visual.check import CAPTURE_JS
 
 if TYPE_CHECKING:
     from prodigyqa.config import CrawlConfig, SeleniumConfig
     from prodigyqa.crawl.site import PageContent
+    from prodigyqa.visual.check import PageShots
 
 BROWSER_HINT = (
     "Checking URLs needs the browser extra. Install it with:\n"
@@ -76,7 +78,11 @@ def _timed(checks: list[CheckResult], started: float) -> list[CheckResult]:
 
 @contextlib.contextmanager
 def _playwright(
-    browser: str, thresholds: Thresholds | None, timeout_s: float, crawling: bool
+    browser: str,
+    thresholds: Thresholds | None,
+    timeout_s: float,
+    crawling: bool,
+    shots: PageShots | None = None,
 ) -> Iterator[Load]:
     try:
         from playwright.sync_api import Error as PlaywrightError
@@ -106,6 +112,12 @@ def _playwright(
                 except PlaywrightError as exc:
                     return _load_failed(url, str(exc)), None
                 checks = _timed(check_page(probe.collect(response), thresholds), started)
+                if shots is not None:
+                    try:
+                        masks = page.evaluate(CAPTURE_JS, list(shots.settings.mask))
+                        checks.append(shots.check(url, page.screenshot(), masks))
+                    except PlaywrightError as exc:
+                        checks.append(shots.failed(url, str(exc)))
                 if not crawling:
                     return checks, None
                 status = response.status if response is not None else None
@@ -121,7 +133,11 @@ def _playwright(
 
 @contextlib.contextmanager
 def _selenium(
-    settings: SeleniumConfig, thresholds: Thresholds | None, timeout_s: float, crawling: bool
+    settings: SeleniumConfig,
+    thresholds: Thresholds | None,
+    timeout_s: float,
+    crawling: bool,
+    shots: PageShots | None = None,
 ) -> Iterator[Load]:
     try:
         from selenium.common.exceptions import WebDriverException
@@ -152,6 +168,13 @@ def _selenium(
                 return _load_failed(url, str(exc.msg or exc)), None
             visit = probe.collect()
             checks = _timed(check_page(visit, thresholds), started)
+            if shots is not None:
+                try:
+                    script = f"return ({CAPTURE_JS})(arguments[0])"
+                    masks = driver.execute_script(script, list(shots.settings.mask))
+                    checks.append(shots.check(url, driver.get_screenshot_as_png(), masks))
+                except WebDriverException as exc:
+                    checks.append(shots.failed(url, str(exc.msg or exc)))
             content = None
             if crawling:
                 raw = driver.execute_script(f"return ({_CONTENT_JS})()") or {}
@@ -173,6 +196,7 @@ def check_urls(
     crawl: CrawlConfig | None = None,
     base: Path | None = None,
     selenium: SeleniumConfig | None = None,
+    shots: PageShots | None = None,
 ) -> list[CheckResult]:
     """Load each URL once and run every NFR check on it.
 
@@ -180,13 +204,14 @@ def check_urls(
     in one Selenium browser whose cookies are cleared between pages. With
     ``crawl`` enabled, the pages each URL links to on the same site are checked
     too, then every link is followed and the text spell-checked. ``base`` is
-    where the crawl's word files are read from.
+    where the crawl's word files are read from. With ``shots``, each page is
+    also screenshotted and held to its approved baseline.
     """
     crawling = crawl is not None and crawl.enabled
     loader = (
-        _selenium(selenium, thresholds, timeout_s, crawling)
+        _selenium(selenium, thresholds, timeout_s, crawling, shots)
         if selenium is not None
-        else _playwright(browser, thresholds, timeout_s, crawling)
+        else _playwright(browser, thresholds, timeout_s, crawling, shots)
     )
     results: list[CheckResult] = []
     sites: list[list[PageContent]] = []

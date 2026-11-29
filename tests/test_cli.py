@@ -11,6 +11,16 @@ from prodigyqa.nfr.browse import BrowserUnavailableError
 from prodigyqa.results import Category, CheckResult, Status
 
 
+def _png(colour: tuple[int, int, int] = (255, 255, 255)) -> bytes:
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (4, 4), colour).save(out, format="PNG")
+    return out.getvalue()
+
+
 def _checks(status: Status) -> list[CheckResult]:
     return [
         CheckResult(
@@ -42,8 +52,11 @@ def _fake_urls(
         crawl: Any = None,
         base: Any = None,
         selenium: Any = None,
+        shots: Any = None,
     ) -> list[CheckResult]:
         seen.append((list(urls), browser if selenium is None else selenium))
+        if shots is not None:
+            return [*_checks(status), shots.check(urls[0], _png(), [])]
         if crawls is not None:
             crawls.append((crawl, base))
         return _checks(status)
@@ -320,3 +333,29 @@ def test_the_local_executor_runs_the_check_in_a_new_process(
     data = json.loads(capsys.readouterr().out)
     assert data["verdict"] == "failed"
     assert (project / "prodigyqa-report" / "report.html").is_file()
+
+
+def test_urls_get_a_visual_check_once_baselines_are_approved(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _fake_urls(monkeypatch, Status.PASSED)
+    assert cli.main(["check", "https://a.example/", "--json"]) == cli.EXIT_OK
+    visual = [c for c in json.loads(capsys.readouterr().out)["checks"] if c["name"] == "visual"]
+    assert visual[0]["status"] == "skipped"
+    assert "update-baselines" in visual[0]["hint"]
+
+    assert cli.main(["check", "https://a.example/", "--update-baselines"]) == cli.EXIT_OK
+    assert (project / "prodigyqa-baselines" / "a.example.png").is_file()
+    capsys.readouterr()
+    assert cli.main(["check", "https://a.example/", "--json"]) == cli.EXIT_OK
+    visual = [c for c in json.loads(capsys.readouterr().out)["checks"] if c["name"] == "visual"]
+    assert visual == [visual[0]]
+    assert (visual[0]["status"], visual[0]["target"]) == ("passed", "https://a.example/")
+
+
+def test_update_baselines_reaches_the_tests(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (project / "test_update.py").write_text(
+        "def test_update(request):\n    assert request.config.getoption('--qa-update-baselines')\n"
+    )
+    monkeypatch.setenv("PYTEST_ADDOPTS", "-p no:playwright -p no:cacheprovider")
+    assert cli.main(["check", "--tests", "test_update.py", "--update-baselines"]) == 0

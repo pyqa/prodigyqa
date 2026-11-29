@@ -24,13 +24,14 @@ import pytest
 
 from prodigyqa.ai import meter
 from prodigyqa.config import BACKENDS, Config, ConfigError, load_config
-from prodigyqa.nfr.checks import Thresholds, planned_checks
+from prodigyqa.nfr.checks import Thresholds
 from prodigyqa.report import ReportFiles, write_report
 from prodigyqa.results import URGENCY, Category, CheckResult, Evidence, JSONValue, Run, Status
 from prodigyqa.ui.repository import LocatorFileError, Locators
+from prodigyqa.visual.check import not_set_up
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
 
     from _pytest.terminal import TerminalReporter
 
@@ -107,6 +108,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         default=False,
         help="Approve the MCP servers' current tools and schemas as their contract.",
+    )
+    group.addoption(
+        "--qa-update-baselines",
+        action="store_true",
+        default=False,
+        help="Approve the screenshots visual.check() takes now as the visual baselines.",
     )
     parser.addini("qa_report", "Default directory for --qa-report.", default="")
     parser.addini("qa_mcp", "Default for --qa-mcp, one target per line.", type="linelist")
@@ -374,8 +381,9 @@ class _Recorder:
             tests: list[JSONValue] = list(self.visited_by[key])
             check.evidence.append(Evidence("note", "visited by", data=tests))
             self.run.add(check)
-        if self.pages or nfr_enabled(self.config):
-            self.run.add(*planned_checks(self.run.target))
+        compared = any(check.category is Category.VISUAL for check in self.run.checks)
+        if (self.pages or nfr_enabled(self.config)) and not compared:
+            self.run.add(not_set_up(self.run.target))
         self._check_mcp_servers()
         self._fuzz_apis()
         self._compare_data()
@@ -520,6 +528,75 @@ def qa(request: pytest.FixtureRequest) -> QA:
         msg = "the qa fixture is function-scoped and needs a test item"
         raise TypeError(msg)
     return QA(node)
+
+
+class Visual:
+    """The ``visual`` fixture: hold a screenshot to its approved baseline.
+
+    Example:
+        .. code-block:: python
+
+            def test_checkout_looks_right(ui, visual):
+                ui.open("https://shop.example/checkout")
+                visual.check("checkout", mask=["#clock"])
+    """
+
+    def __init__(self, request: pytest.FixtureRequest) -> None:
+        self._request = request
+
+    def check(
+        self, name: str, image: bytes | str | Path | None = None, *, mask: Sequence[str] = ()
+    ) -> CheckResult:
+        """Compare the ``ui`` page, or ``image``, with the baseline called ``name``.
+
+        Args:
+            name: The baseline's name, unique in the project, like ``"checkout"``.
+            image: A PNG or an image file to compare instead of the ``ui`` page.
+            mask: CSS selectors of parts of the page to leave out, on top of
+                ``mask`` in ``[tool.prodigyqa.visual]``.
+
+        Returns:
+            The ``visual`` check, also added to the run. A failed check fails the test.
+        """
+        from prodigyqa.visual.check import CAPTURE_JS, boxes, check_image
+        from prodigyqa.visual.compare import read_image
+
+        config = self._request.config
+        settings = config.stash.get(CONFIG_KEY, None) or Config()
+        update = bool(config.getoption("--qa-update-baselines"))
+        raw: Any = ()
+        if image is None:
+            page = self._request.getfixturevalue("ui").page
+            selectors = [*settings.visual.mask, *mask]
+            if hasattr(page, "get_screenshot_as_png"):  # a Selenium WebDriver
+                raw = page.execute_script(f"return ({CAPTURE_JS})(arguments[0])", selectors)
+                png = page.get_screenshot_as_png()
+            else:
+                raw = page.evaluate(CAPTURE_JS, selectors)
+                png = page.screenshot()
+        else:
+            png = read_image(image)
+        report = Path(config.rootpath, _option(config, "report") or settings.report)
+        result = check_image(
+            name,
+            png,
+            settings.visual,
+            base=settings.base,
+            report_dir=report,
+            update=update,
+            masks=boxes(raw),
+        )
+        payload = {"type": "check", "result": _plain(result.to_dict())}
+        self._request.node.user_properties.append((_PROPERTY, payload))
+        if result.status is Status.FAILED:
+            pytest.fail(f"visual {name}: {result.message} {result.hint}", pytrace=False)
+        return result
+
+
+@pytest.fixture
+def visual(request: pytest.FixtureRequest) -> Visual:
+    """Compare the ``ui`` page, or any image, with its approved baseline."""
+    return Visual(request)
 
 
 _UI_INSTALL_HINT = (

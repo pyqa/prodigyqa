@@ -13,6 +13,7 @@ from selenium.common.exceptions import (
     ElementClickInterceptedException,
     NoSuchElementException,
     StaleElementReferenceException,
+    WebDriverException,
 )
 
 from prodigyqa.config import ConfigError, SeleniumConfig, load_config
@@ -23,6 +24,7 @@ from prodigyqa.nfr.probe import (
     bidi_headers,
     bidi_resource_type,
 )
+from prodigyqa.results import Status
 from prodigyqa.ui import LocatorSpec
 from prodigyqa.ui import selenium as backend
 from prodigyqa.ui.selenium import (
@@ -981,3 +983,42 @@ def test_check_urls_explains_when_selenium_cannot_start(monkeypatch: pytest.Monk
     with pytest.raises(BrowserUnavailableError, match="need WebDriver BiDi"):
         check_urls(["https://shop.example/"], selenium=SeleniumConfig())
     assert classic.quit_called
+
+
+class ShotDriver(URLDriver):
+    def execute_script(self, script: str, *args: Any) -> Any:
+        if "devicePixelRatio" in script:
+            return [[0, 0, 2, 2]]
+        return super().execute_script(script, *args)
+
+    def get_screenshot_as_png(self) -> bytes:
+        import io
+
+        from PIL import Image
+
+        out = io.BytesIO()
+        Image.new("RGB", (4, 4), (255, 255, 255)).save(out, format="PNG")
+        return out.getvalue()
+
+
+def test_check_urls_takes_a_screenshot_of_each_page_with_selenium(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from prodigyqa.config import VisualConfig
+    from prodigyqa.nfr.browse import check_urls
+    from prodigyqa.visual import PageShots
+
+    monkeypatch.setattr(backend, "start_driver", lambda _settings: ShotDriver())
+    shots = PageShots(VisualConfig(), tmp_path, update=True)
+    results = check_urls(["https://shop.example/"], selenium=SeleniumConfig(), shots=shots)
+    visual = [r for r in results if r.name == "visual"]
+    assert [v.status for v in visual] == [Status.PASSED]
+    assert (tmp_path / "prodigyqa-baselines" / "shop.example.png").is_file()
+
+    class Broken(ShotDriver):
+        def get_screenshot_as_png(self) -> bytes:
+            raise WebDriverException("no such window")
+
+    monkeypatch.setattr(backend, "start_driver", lambda _settings: Broken())
+    results = check_urls(["https://shop.example/"], selenium=SeleniumConfig(), shots=shots)
+    assert next(r for r in results if r.name == "visual").status is Status.ERRORED

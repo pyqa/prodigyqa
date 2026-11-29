@@ -29,8 +29,8 @@ Secure Headers Project. Change them in [configuration](config.md).
   `X-Correlation-ID` and the ids that common clouds and CDNs add.
 - **What tests spend on model calls** is a separate check; see
   [AI cost](ai-cost.md).
-- **The visual check** is planned for 2.0 beta. It shows as skipped, so the
-  report never implies coverage it doesn't have.
+- **How the page looks** is checked once you approve baselines; until then
+  the `visual` check shows as skipped. See [Visual checks](visual.md).
 
 ## Running it
 

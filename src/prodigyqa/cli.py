@@ -30,9 +30,10 @@ from typing import TYPE_CHECKING, TextIO
 
 from prodigyqa import __version__
 from prodigyqa.config import Config, ConfigError, DataPair, load_config
-from prodigyqa.nfr.checks import planned_checks
 from prodigyqa.report import write_report
 from prodigyqa.results import CheckResult, Run, Status
+from prodigyqa.visual.check import PageShots, not_set_up
+from prodigyqa.visual.compare import VisualUnavailableError, require_pillow
 
 if TYPE_CHECKING:
     import pytest
@@ -110,6 +111,11 @@ def _parser() -> argparse.ArgumentParser:
         "--update-contract",
         action="store_true",
         help="Approve the MCP servers' current tools, schemas and descriptions as the contract.",
+    )
+    check.add_argument(
+        "--update-baselines",
+        action="store_true",
+        help="Approve how the pages look now as the visual baselines, instead of comparing.",
     )
     check.add_argument(
         "--profile", choices=("default", "release"), help="'release' fails on warnings."
@@ -208,6 +214,15 @@ def _compare(pairs: list[DataPair], base: Path) -> list[CheckResult]:
     return check_data(pairs, base)
 
 
+def _page_shots(config: Config, report: Path, *, update: bool) -> PageShots | None:
+    """The visual check for URLs, once a team keeps baselines or approves the first ones."""
+    if not update and not (config.base / config.visual.baselines).is_dir():
+        return None
+    if not update:
+        require_pillow()
+    return PageShots(config.visual, config.base, report, update=update)
+
+
 def _print_summary(run: Run, html: Path, out: TextIO) -> None:
     attention = [c for c in run.sorted_checks() if c.needs_action]
     out.write(f"prodigyqa: {_VERDICT[run.verdict]} | {len(run.checks)} checks")
@@ -230,6 +245,7 @@ def _forwarded(args: argparse.Namespace) -> list[str]:
         argv.append(f"--code={args.code}")
     argv += ["--crawl"] if args.crawl else []
     argv += ["--update-contract"] if args.update_contract else []
+    argv += ["--update-baselines"] if args.update_baselines else []
     argv += [f"--profile={args.profile}"] if args.profile else []
     argv += [f"--backend={args.backend}"] if args.backend else []
     # The executor runs the check where it is, so it must not hand it on again.
@@ -293,6 +309,7 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         from prodigyqa.code import check_code
 
         checks.extend(check_code(Path(code), config.code))
+    shots = _page_shots(config, Path(report), update=args.update_baselines) if urls else None
     if urls:
         from prodigyqa.nfr.browse import check_urls
 
@@ -308,6 +325,7 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
                 crawl=crawl,
                 base=config.base,
                 selenium=config.selenium if backend == "selenium" else None,
+                shots=shots,
             )
         )
     if servers and not tests:
@@ -332,6 +350,8 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
             extra.append("--qa-update-contract")
         if args.backend:
             extra.append(f"--qa-backend={args.backend}")
+        if args.update_baselines:
+            extra.append("--qa-update-baselines")
         run = _run_tests(tests, checks, profile, quiet=args.json, extra=extra)
         # Pairs from the config are compared by the plugin, after the tests that write them.
         run.add(*_compare(typed_pairs, Path.cwd()))
@@ -340,7 +360,8 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         target = " ".join(named) or str(Path(code or ".").resolve())
         run = Run(target=target, profile=profile)
         base = Path.cwd() if typed_pairs else config.base
-        run.add(*checks, *_compare(pairs, base), *(planned_checks(run.target) if urls else []))
+        unset = [not_set_up(run.target)] if urls and shots is None else []
+        run.add(*checks, *_compare(pairs, base), *unset)
         run.finish()
     files = write_report(run, Path(report))
 
@@ -369,6 +390,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ExecutorError,
         ScenarioError,
         MissingDependencyError,
+        VisualUnavailableError,
     ) as exc:
         sys.stderr.write(f"prodigyqa: {exc}\n")
         return EXIT_USAGE

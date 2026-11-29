@@ -84,6 +84,8 @@ All of these must pass before you commit. Coverage floor is 90%.
 - `src/prodigyqa/executor.py`: the `Executor` contract (start, run, collect,
   stop) and `LocalExecutor`, which runs a job in a new process.
   `src/prodigyqa/container.py`: `DockerExecutor`, registered as `docker`.
+- `src/prodigyqa/visual/`: `compare.py` (the `Comparer` protocol and
+  `PillowComparer`) and `check.py` (baselines, the `visual` check, URL shots).
 - `src/prodigyqa/report/`: HTML, JSON and JUnit output.
 - `src/prodigyqa/cli.py`, `src/prodigyqa/config.py`.
 - `tests/` unit tests; `tests/browser/` real-browser tests (marked `ui`);

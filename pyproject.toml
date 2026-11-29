@@ -60,7 +60,9 @@ code = ["pyyaml>=6.0.4"]
 selenium = ["selenium>=4.54", "axe-playwright-python>=0.1.9"]
 # The spelling check when crawling a site (prodigyqa check URL --crawl).
 crawl = ["pyspellchecker>=0.9.1"]
-all = ["prodigyqa[ui,yaml,excel,mcp,api,code,crawl,selenium]"]
+# Comparing screenshots with approved baselines (the visual check).
+visual = ["pillow>=11"]
+all = ["prodigyqa[ui,yaml,excel,mcp,api,code,crawl,selenium,visual]"]
 
 [project.scripts]
 prodigyqa = "prodigyqa.cli:main"
@@ -98,6 +100,8 @@ dev = [
     "httpx>=0.28.1",
     # So the Selenium backend's tests always run.
     "selenium>=4.54",
+    # So the visual check's tests always run.
+    "pillow>=11",
 ]
 docs = [
     "zensical>=0.1.4",

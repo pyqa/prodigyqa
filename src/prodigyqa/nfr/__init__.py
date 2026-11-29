@@ -6,7 +6,7 @@ are pure functions of that evidence, which keeps them fast to test and easy to
 extend.
 """
 
-from prodigyqa.nfr.checks import Thresholds, check_page, planned_checks
+from prodigyqa.nfr.checks import Thresholds, check_page
 from prodigyqa.nfr.visit import CookieInfo, PageVisit, RequestIssue
 
 __all__ = [
@@ -15,5 +15,4 @@ __all__ = [
     "RequestIssue",
     "Thresholds",
     "check_page",
-    "planned_checks",
 ]

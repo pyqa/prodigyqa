@@ -37,10 +37,18 @@ All notable changes are recorded here. The format follows
   (`local`), a fresh container (`docker`, or Podman) or wherever a plugin
   registers under `prodigyqa.executors`, with the same report and exit codes.
   `get_executor()` now takes the executor's options (ADR 0020).
+- Visual check: `visual.check("name")` in tests, and every page
+  `prodigyqa check URL` loads once `prodigyqa-baselines/` exists, compares a
+  screenshot with its approved baseline, with masks, a tolerance and the
+  changes drawn in red in the report. `--update-baselines` and
+  `--qa-update-baselines` approve. `compare_images()` replaces 1.x
+  `ImageCompare`. New `visual` extra (ADR 0021).
 
 ### Changed
 
 - The observability and AI-cost checks no longer show as skipped and planned.
+- The `visual` check is skipped only until baselines are approved, with how to
+  approve them; `planned_checks()` is gone.
 
 ## [2.0.0] - 2026-11-28
 

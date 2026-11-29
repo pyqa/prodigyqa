@@ -486,22 +486,6 @@ BUILTIN_CHECKS: tuple[CheckFn, ...] = (
 )
 
 
-def planned_checks(target: str) -> list[CheckResult]:
-    """Say plainly which NFRs are not covered yet, instead of leaving them out."""
-    planned = ((Category.VISUAL, "visual"),)
-    return [
-        CheckResult(
-            name,
-            category,
-            Status.SKIPPED,
-            target=target,
-            gate=False,
-            message="Planned for 2.0 beta.",
-        )
-        for category, name in planned
-    ]
-
-
 def _plugin_checks() -> list[CheckFn]:
     loaded: list[CheckFn] = []
     for ep in entry_points(group=ENTRY_POINT_GROUP):
