@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -187,6 +189,14 @@ def _selenium(
         driver.quit()
 
 
+def _loop_running() -> bool:
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    return True
+
+
 def check_urls(
     urls: Iterable[str],
     thresholds: Thresholds | None = None,
@@ -206,7 +216,24 @@ def check_urls(
     too, then every link is followed and the text spell-checked. ``base`` is
     where the crawl's word files are read from. With ``shots``, each page is
     also screenshotted and held to its approved baseline.
+
+    Called where an asyncio loop is running, such as a test that also uses
+    pytest-playwright's fixtures or a notebook, the pages load in a thread of
+    their own, because Playwright's sync API can't run inside a loop.
     """
+    if _loop_running():
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="prodigyqa-check") as pool:
+            return pool.submit(
+                check_urls,
+                list(urls),
+                thresholds,
+                browser=browser,
+                timeout_s=timeout_s,
+                crawl=crawl,
+                base=base,
+                selenium=selenium,
+                shots=shots,
+            ).result()
     crawling = crawl is not None and crawl.enabled
     loader = (
         _selenium(selenium, thresholds, timeout_s, crawling, shots)

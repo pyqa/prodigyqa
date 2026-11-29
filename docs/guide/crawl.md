@@ -21,7 +21,8 @@ report: prodigyqa-report/index.html
 Pages on the same origin as the start page, under its folder: from
 `https://example.com/docs/`, it visits `/docs/guide/` but not `/blog/`.
 Pages are visited breadth first, up to 25 in all; start pages always count.
-Each page gets its own checks in the report, by URL.
+Each page gets its own checks in the report, by URL. A linked page that
+answers 400 or more gets none: the `broken-links` check reports it instead.
 
 It doesn't read `robots.txt`: you are checking your own site. Use `exclude`
 to keep it away from pages that change things, like `/logout` or `/admin/*`.

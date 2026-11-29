@@ -1023,3 +1023,28 @@ def test_check_urls_takes_a_screenshot_of_each_page_with_selenium(
     monkeypatch.setattr(backend, "start_driver", lambda _settings: Broken())
     results = check_urls(["https://shop.example/"], selenium=SeleniumConfig(), shots=shots)
     assert next(r for r in results if r.name == "visual").status is Status.ERRORED
+
+
+def test_check_urls_runs_in_a_thread_of_its_own_inside_an_asyncio_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    import threading
+
+    from prodigyqa.nfr.browse import check_urls
+
+    driver = URLDriver()
+    started_in: list[threading.Thread] = []
+
+    def start(_settings: SeleniumConfig) -> URLDriver:
+        started_in.append(threading.current_thread())
+        return driver
+
+    monkeypatch.setattr(backend, "start_driver", start)
+
+    async def inside_a_loop() -> list[str]:
+        return [r.name for r in check_urls(["https://shop.example/"], selenium=SeleniumConfig())]
+
+    assert "security" in asyncio.run(inside_a_loop())
+    assert started_in[0] is not threading.main_thread()
+    assert driver.quit_called

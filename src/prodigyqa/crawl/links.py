@@ -43,6 +43,7 @@ def http_status(url: str, timeout_s: float = 10.0) -> LinkStatus:
             with urllib.request.urlopen(request, timeout=timeout_s) as response:  # noqa: S310
                 return LinkStatus(int(response.status))
         except urllib.error.HTTPError as exc:
+            exc.close()  # the error holds the open response; close it, or Python warns later
             if method == "HEAD" and exc.code in {403, 405, 501}:
                 continue  # some servers refuse HEAD but answer GET
             return LinkStatus(exc.code)

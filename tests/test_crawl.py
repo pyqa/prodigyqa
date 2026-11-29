@@ -114,6 +114,22 @@ def test_a_page_that_does_not_load_keeps_its_checks_but_is_not_followed() -> Non
     assert len(result.checks) == 1
 
 
+def test_a_linked_page_that_is_missing_gets_no_checks_of_its_own() -> None:
+    missing = PageContent(f"{SITE}gone", 404, (f"{SITE}beyond",), text="Not found")
+    site = {**_site({SITE: [f"{SITE}gone"]}), f"{SITE}gone": missing}
+    visited: list[str] = []
+    result = crawl([SITE], _loader(site, visited))
+    assert visited == [SITE, f"{SITE}gone"]  # not followed further
+    assert [c.target for c in result.checks] == [SITE]  # broken-links reports the 404
+    assert result.pages[-1] == PageContent(f"{SITE}gone", 404)  # no text to spell-check
+
+
+def test_a_missing_start_page_keeps_its_checks() -> None:
+    site = {SITE: PageContent(SITE, 404, (), text="Not found")}
+    result = crawl([SITE], _loader(site, []))
+    assert [c.target for c in result.checks] == [SITE]
+
+
 # --- broken links ------------------------------------------------------------
 
 

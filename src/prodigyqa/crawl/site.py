@@ -92,6 +92,10 @@ class Crawl:
     """Same-site pages found but not visited because ``max_pages`` was reached."""
 
 
+def _missing(page: PageContent) -> bool:
+    return page.status is not None and page.status >= 400
+
+
 def crawl(
     starts: Iterable[str],
     load: Callable[[str], Loaded],
@@ -113,10 +117,16 @@ def crawl(
             seen.add(url)
             queue.append((url, Scope.of(url)))
     starting = len(queue)
+    start_urls = set(seen)
     found_beyond: set[str] = set()
     while queue:
         url, scope = queue.popleft()
         checks, content = load(url)
+        if content is not None and url not in start_urls and _missing(content):
+            # A linked page that isn't there: the broken-links check reports it,
+            # so the server's error page gets no checks, links or spelling of its own.
+            result.pages.append(PageContent(content.url, content.status))
+            continue
         result.checks.extend(checks)
         if content is None:
             continue
