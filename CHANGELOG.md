@@ -8,6 +8,14 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- API tests: the `api` fixture is an httpx client for hand-written API tests,
+  using the `[tool.prodigyqa.api]` settings (`base_url` or an in-process WSGI
+  or ASGI `app`, `${NAME}` headers). Every response is checked against the
+  OpenAPI spec in `specs`, failing the test at the call, and each test gets
+  `api-contract` and `api-latency` checks. Responses have `expect_status`,
+  `expect_json`, `expect_schema` and `expect_faster_than`, and
+  `api.login_from(ui)` reuses the browser's sign-in. The `api` extra now
+  includes httpx and jsonschema-rs. Replaces 1.x `ApiTester` (ADR 0022).
 - Data comparison: `compare()` and `assert_same()` in `prodigyqa.data` list
   every difference between CSV, TSV, Excel, JSON and JSON Lines files, or rows
   in memory, by key or position, with tolerance and ignored columns or paths.
