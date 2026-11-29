@@ -65,4 +65,5 @@ artifact, and feed `junit.xml` to your CI's test view.
 
 - [The NFR check](guide/nfr-check.md): what is checked and how to change budgets
 - [Browser tests](guide/browser.md) and [locator files](guide/locators.md)
+- [Visual checks](guide/visual.md): approve how a page looks, then catch changes
 - [Configuration](guide/config.md)
