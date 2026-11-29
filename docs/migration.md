@@ -12,7 +12,7 @@ pip install "prodigyqa<2"
 
 | 1.x | 2.0 | Status |
 |-----|-----|--------|
-| `BrowserActions(unittest.TestCase)` on Selenium | the `ui` pytest fixture on Playwright | done |
+| `BrowserActions(unittest.TestCase)` on Selenium | the `ui` pytest fixture on Playwright, or on Selenium with `backend = "selenium"` ([Selenium guide](guide/selenium.md)) | done |
 | Dict locators `{"locatorvalue": ..., "by": "By.ID"}` | role, label and text locators; old dicts still work through `ui.find(legacy_dict)` | done |
 | Browser opened in `__init__`, closed in `__del__` | fixtures open and close the browser, even when a test fails | done |
 | Errors caught with `except BaseException` | failures always surface with a clear message | done |

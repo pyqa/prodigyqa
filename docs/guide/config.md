@@ -10,6 +10,7 @@ urls = ["https://staging.example.com/"]   # what `prodigyqa check` checks with n
 profile = "release"                       # warnings fail too
 report = "prodigyqa-report"               # where reports go
 locators = ["locators.toml"]              # locator files, relative to this file
+backend = "playwright"                    # or "selenium", for the ui fixture and check URL
 
 [tool.prodigyqa.thresholds]
 lcp_ms = 2500            # Largest Contentful Paint gate
@@ -20,6 +21,12 @@ a11y_fail_impact = "serious"   # axe impact that fails: minor, moderate, serious
 mcp_call_p95_ms = 1000   # MCP tool call p95 from your scenarios, warning
 mcp_list_ms = 1000       # slowest MCP listing, warning
 api_response_ms = 1000   # slowest API response while fuzzing, warning
+
+[tool.prodigyqa.selenium]   # see "Selenium and Grids"
+browser = "chrome"          # chrome, firefox or edge
+headless = true
+remote_url = ""             # a Selenium Grid; ${NAME} comes from your environment
+timeout_s = 10              # how long actions and expect wait
 
 [tool.prodigyqa.mcp]     # see "Testing MCP servers"
 servers = ["uv run python server.py"]   # commands run from this file's directory
@@ -66,4 +73,5 @@ An unknown key is an error that lists the valid ones.
 | `--qa-nfr` | `qa_nfr = true` | check every page the `ui` fixture opens, and the MCP servers and APIs in your config |
 | `--qa-mcp TARGET` | `qa_mcp` (one per line) | run the five MCP gates on TARGET and give it to the `mcp_server` fixture |
 | `--qa-api SPEC` | | fuzz the API that SPEC describes, with the settings in `[tool.prodigyqa.api]` |
+| `--qa-backend selenium` | `qa_backend` | drive the `ui` fixture's browser with Selenium instead of Playwright |
 | `--qa-update-contract` | | approve the MCP servers' current contract |

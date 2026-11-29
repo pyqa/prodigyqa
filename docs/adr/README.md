@@ -12,7 +12,7 @@ they change it.
 | [0004](0004-ci-on-github-actions.md) | Run CI on GitHub Actions with a hardened, pinned setup | Accepted |
 | [0005](0005-one-result-model.md) | One result model for tests, NFR checks and evals | Accepted |
 | [0006](0006-pytest-plugin-core.md) | Be a pytest plugin, not a second test runner | Accepted |
-| [0007](0007-playwright-backend.md) | Drive browsers with Playwright through pytest-playwright | Accepted |
+| [0007](0007-playwright-backend.md) | Drive browsers with Playwright through pytest-playwright | Accepted; deferral of Selenium superseded by 0019 |
 | [0008](0008-one-command-nfr-check.md) | Check every NFR from one page load, in one command | Accepted |
 | [0009](0009-locator-files.md) | Named locators in files, with ambiguity as an error | Accepted |
 | [0010](0010-docs-site-zensical.md) | Publish the docs with Zensical on GitHub Pages | Accepted |
@@ -24,6 +24,7 @@ they change it.
 | [0016](0016-data-comparison.md) | Compare data files with one function and no new dependency | Accepted |
 | [0017](0017-site-crawl.md) | Crawl a site through the NFR check, with built-in link and spelling checks | Accepted |
 | [0018](0018-observability-and-ai-cost.md) | Check observability from the page load, and meter AI cost in the tests | Accepted |
+| [0019](0019-selenium-backend.md) | Add Selenium as a second browser backend, behind the same `ui` | Accepted |
 
 ## Writing a new record
 

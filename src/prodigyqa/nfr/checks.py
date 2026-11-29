@@ -187,7 +187,7 @@ def check_accessibility(visit: PageVisit, limits: Thresholds) -> CheckResult:
             Status.SKIPPED if not visit.axe_error else Status.ERRORED,
             target=visit.url,
             message=visit.axe_error or "axe-core did not run on this page.",
-            hint="Install the ui extra: pip install 'prodigyqa[ui]'."
+            hint="Install the ui extra, or selenium on Selenium: pip install 'prodigyqa[ui]'."
             if not visit.axe_error
             else "",
         )

@@ -1,6 +1,6 @@
 # 0007. Drive browsers with Playwright through pytest-playwright
 
-- Status: Accepted
+- Status: Accepted. Its deferral of Selenium is superseded by [0019](0019-selenium-backend.md).
 - Date: 2026-11-28
 
 ## Context

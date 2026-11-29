@@ -35,9 +35,15 @@ def _fake_urls(
     seen: list[Any] = []
 
     def fake(
-        urls: list[str], thresholds: Any, *, browser: str, crawl: Any = None, base: Any = None
+        urls: list[str],
+        thresholds: Any,
+        *,
+        browser: str,
+        crawl: Any = None,
+        base: Any = None,
+        selenium: Any = None,
     ) -> list[CheckResult]:
-        seen.append((list(urls), browser))
+        seen.append((list(urls), browser if selenium is None else selenium))
         if crawls is not None:
             crawls.append((crawl, base))
         return _checks(status)
@@ -124,6 +130,15 @@ def test_failing_tests_fail_the_command(project: Path, monkeypatch: pytest.Monke
     assert cli.main(["check", "--tests", "test_bad.py"]) == cli.EXIT_FAILED
 
 
+def test_backend_flag_reaches_the_tests(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (project / "test_backend.py").write_text(
+        "def test_backend(request):\n"
+        "    assert request.config.getoption('--qa-backend') == 'selenium'\n"
+    )
+    monkeypatch.setenv("PYTEST_ADDOPTS", "-p no:playwright -p no:cacheprovider")
+    assert cli.main(["check", "--tests", "test_backend.py", "--backend", "selenium"]) == 0
+
+
 def test_an_import_error_fails_instead_of_passing_empty(
     project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -159,6 +174,17 @@ def test_internal_errors_are_reported_plainly(
     monkeypatch.setattr("prodigyqa.nfr.browse.check_urls", fake)
     assert cli.main(["check", "https://a.example/"]) == cli.EXIT_INTERNAL
     assert "internal error: RuntimeError: kaput" in capsys.readouterr().err
+
+
+def test_backend_flag_loads_urls_with_selenium(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (project / "prodigyqa.toml").write_text('[selenium]\nbrowser = "edge"\n', encoding="utf-8")
+    seen = _fake_urls(monkeypatch, Status.PASSED)
+    assert cli.main(["check", "https://a.example/", "--backend", "selenium"]) == cli.EXIT_OK
+    assert cli.main(["check", "https://a.example/"]) == cli.EXIT_OK
+    assert seen[0][1].browser == "edge"
+    assert seen[1][1] == "chromium"
 
 
 def test_crawl_flag_turns_crawling_on(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:

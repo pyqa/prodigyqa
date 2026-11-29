@@ -114,7 +114,18 @@ def _parser() -> argparse.ArgumentParser:
         "--profile", choices=("default", "release"), help="'release' fails on warnings."
     )
     check.add_argument("--report", metavar="DIR", help="Where to write the report.")
-    check.add_argument("--browser", default="chromium", choices=("chromium", "firefox", "webkit"))
+    check.add_argument(
+        "--browser",
+        default="chromium",
+        choices=("chromium", "firefox", "webkit"),
+        help="The Playwright browser that loads the URLs.",
+    )
+    check.add_argument(
+        "--backend",
+        choices=("playwright", "selenium"),
+        help="Drive the browser with Playwright or Selenium. Defaults to backend in the "
+        "config; Selenium's browser and Grid come from [tool.prodigyqa.selenium].",
+    )
     check.add_argument("--json", action="store_true", help="Print results.json to stdout.")
     serve = commands.add_parser(
         "mcp",
@@ -227,8 +238,16 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         crawl = config.crawl
         if args.crawl:
             crawl = dataclasses.replace(crawl, enabled=True)
+        backend = args.backend or config.backend
         checks.extend(
-            check_urls(urls, config.thresholds, browser=args.browser, crawl=crawl, base=config.base)
+            check_urls(
+                urls,
+                config.thresholds,
+                browser=args.browser,
+                crawl=crawl,
+                base=config.base,
+                selenium=config.selenium if backend == "selenium" else None,
+            )
         )
     if servers and not tests:
         from prodigyqa.mcp.run import check_targets
@@ -250,6 +269,8 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         extra += [f"--qa-api={spec}" for spec in args.api or []]
         if args.update_contract:
             extra.append("--qa-update-contract")
+        if args.backend:
+            extra.append(f"--qa-backend={args.backend}")
         run = _run_tests(tests, checks, profile, quiet=args.json, extra=extra)
         # Pairs from the config are compared by the plugin, after the tests that write them.
         run.add(*_compare(typed_pairs, Path.cwd()))

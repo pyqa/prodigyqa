@@ -21,6 +21,7 @@ class FakeRequest:
         self.frame = frame
         self.resource_type = "document" if navigation else "script"
         self.failure = failure
+        self.headers: dict[str, str] = {}
         self._navigation = navigation
 
     def is_navigation_request(self) -> bool:
@@ -43,6 +44,7 @@ class FakeResponse:
         self.url = request.url
         self.status = status
         self._headers = headers or {}
+        self.headers = self._headers
 
     def all_headers(self) -> dict[str, str]:
         return self._headers
@@ -188,10 +190,8 @@ class ApiRequest(FakeRequest):
         self.headers = headers or {}
 
 
-class ApiResponse(FakeResponse):
-    def __init__(self, request: FakeRequest, headers: dict[str, str]) -> None:
-        super().__init__(request, 200, headers)
-        self.headers = headers
+def ApiResponse(request: FakeRequest, headers: dict[str, str]) -> FakeResponse:
+    return FakeResponse(request, 200, headers)
 
 
 def test_records_request_ids_trace_context_and_model_calls() -> None:

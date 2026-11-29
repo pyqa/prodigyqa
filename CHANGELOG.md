@@ -26,6 +26,12 @@ All notable changes are recorded here. The format follows
   an `ai-cost` check with totals, held to `budget_usd` and `tokens_per_test`
   in `[tool.prodigyqa.ai]`. Pages that call a model API from the browser fail
   their own `ai-cost` check (ADR 0018).
+- Selenium backend: `backend = "selenium"`, `--qa-backend selenium` or
+  `prodigyqa check URL --backend selenium` runs the same `ui` tests and NFR
+  checks through Selenium and WebDriver BiDi, on Chrome, Edge or Firefox, on
+  this machine or a Selenium Grid (`[tool.prodigyqa.selenium]`, the new
+  `selenium` extra). Elements wait until they are ready and must match one
+  element, so tests need no explicit waits (ADR 0019).
 
 ### Changed
 

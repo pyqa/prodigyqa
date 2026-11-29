@@ -48,12 +48,17 @@ _KEYS = {
     "data",
     "crawl",
     "ai",
+    "backend",
+    "selenium",
 }
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
 _CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
 _API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
 _AI_KEYS = {"budget_usd", "tokens_per_test", "prices", "hosts"}
 _CRAWL_KEYS = {"max_pages", "words", "exclude", "external"}
+_SELENIUM_KEYS = {"browser", "headless", "remote_url", "timeout_s"}
+BACKENDS = ("playwright", "selenium")
+SELENIUM_BROWSERS = ("chrome", "firefox", "edge")
 _DATA_KEYS = {"expected", "actual", "key", "ignore", "tolerance", "sheet"}
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 DEFAULT_SCENARIOS = "mcp-scenarios.toml"
@@ -197,6 +202,26 @@ class CrawlConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class SeleniumConfig:
+    """Settings for the Selenium backend, from ``[tool.prodigyqa.selenium]``.
+
+    Attributes:
+        browser: ``"chrome"``, ``"firefox"`` or ``"edge"``.
+        headless: Run the browser without a window.
+        remote_url: A Selenium Grid, like ``"http://grid:4444"``. Empty runs the
+            browser on this machine. Write secrets as ``${NAME}`` so they come
+            from your environment, never from the config.
+        timeout_s: How long finding an element, acting on it or an
+            ``expect`` waits before it fails.
+    """
+
+    browser: str = "chrome"
+    headless: bool = True
+    remote_url: str = ""
+    timeout_s: float = 10.0
+
+
+@dataclass(frozen=True, slots=True)
 class DataPair:
     """One comparison from ``[[tool.prodigyqa.data]]``.
 
@@ -232,6 +257,8 @@ class Config:
     data: tuple[DataPair, ...] = ()
     crawl: CrawlConfig = field(default_factory=CrawlConfig)
     ai: AIConfig = field(default_factory=AIConfig)
+    backend: str = "playwright"
+    selenium: SeleniumConfig = field(default_factory=SeleniumConfig)
     source: Path | None = None
 
     @property
@@ -447,6 +474,40 @@ def _crawl(raw: Any, path: Path) -> CrawlConfig:
     )
 
 
+def _selenium(raw: Any, path: Path) -> SeleniumConfig:
+    if raw is None:
+        return SeleniumConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: selenium must be a table, like [tool.prodigyqa.selenium]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _SELENIUM_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown selenium key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_SELENIUM_KEYS))}."
+        )
+        raise ConfigError(msg)
+    browser = raw.get("browser", "chrome")
+    if browser not in SELENIUM_BROWSERS:
+        msg = (
+            f"{path}: selenium.browser must be one of {', '.join(SELENIUM_BROWSERS)}, "
+            f"got {browser!r}."
+        )
+        raise ConfigError(msg)
+    headless = raw.get("headless", True)
+    if not isinstance(headless, bool):
+        msg = f"{path}: selenium.headless must be true or false."
+        raise ConfigError(msg)
+    remote_url = raw.get("remote_url", "")
+    if not isinstance(remote_url, str):
+        msg = f'{path}: selenium.remote_url must be a URL, like "http://localhost:4444".'
+        raise ConfigError(msg)
+    timeout = _number(raw.get("timeout_s", 10.0), "selenium.timeout_s", path)
+    return SeleniumConfig(
+        browser=str(browser), headless=headless, remote_url=remote_url, timeout_s=timeout
+    )
+
+
 def _data(raw: Any, path: Path) -> tuple[DataPair, ...]:
     example = '[[tool.prodigyqa.data]] with expected = "golden.csv" and actual = "out.csv"'
     if isinstance(raw, dict):
@@ -510,6 +571,10 @@ def load_config(start: Path | None = None) -> Config:
     except (TypeError, ValueError) as exc:
         msg = f"{path}: {exc}"
         raise ConfigError(msg) from exc
+    backend = table.get("backend", "playwright")
+    if backend not in BACKENDS:
+        msg = f"{path}: backend must be one of {', '.join(BACKENDS)}, got {backend!r}."
+        raise ConfigError(msg)
     return Config(
         urls=_strings(table.get("urls", []), "urls", path),
         profile=str(profile),
@@ -522,5 +587,7 @@ def load_config(start: Path | None = None) -> Config:
         data=_data(table.get("data", []), path),
         crawl=_crawl(table.get("crawl"), path),
         ai=_ai(table.get("ai"), path),
+        backend=str(backend),
+        selenium=_selenium(table.get("selenium"), path),
         source=path,
     )

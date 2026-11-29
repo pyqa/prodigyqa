@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from prodigyqa.ai import meter
-from prodigyqa.config import Config, ConfigError, load_config
+from prodigyqa.config import BACKENDS, Config, ConfigError, load_config
 from prodigyqa.nfr.checks import Thresholds, planned_checks
 from prodigyqa.report import ReportFiles, write_report
 from prodigyqa.results import URGENCY, Category, CheckResult, Evidence, JSONValue, Run, Status
@@ -36,6 +36,7 @@ if TYPE_CHECKING:
 
     from prodigyqa.mcp import MCPSession
     from prodigyqa.ui import UI
+    from prodigyqa.ui.selenium import SeleniumUI
 
 RUN_KEY = pytest.StashKey[Run]()
 """Where the session's :class:`Run` lives in ``config.stash``."""
@@ -96,6 +97,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "[tool.prodigyqa.api]. Repeatable.",
     )
     group.addoption(
+        "--qa-backend",
+        choices=BACKENDS,
+        default=None,
+        help="Drive the ui fixture's browser with Playwright (the default) or Selenium.",
+    )
+    group.addoption(
         "--qa-update-contract",
         action="store_true",
         default=False,
@@ -105,6 +112,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addini("qa_mcp", "Default for --qa-mcp, one target per line.", type="linelist")
     parser.addini("qa_profile", "Default for --qa-profile.", default="default")
     parser.addini("qa_nfr", "Default for --qa-nfr.", type="bool", default=False)
+    parser.addini("qa_backend", "Default for --qa-backend.", default="")
 
 
 def _option(config: pytest.Config, name: str) -> str:
@@ -150,6 +158,18 @@ def api_specs(config: pytest.Config) -> tuple[list[str], Path]:
 def mcp_gated(config: pytest.Config) -> bool:
     """Whether to run the five MCP gates: --qa-mcp or qa_mcp given, or --qa-nfr on."""
     return bool(config.getoption("--qa-mcp") or config.getini("qa_mcp") or nfr_enabled(config))
+
+
+def backend(config: pytest.Config) -> str:
+    """The ui fixture's backend: --qa-backend, then qa_backend, then backend in the config."""
+    chosen = config.getoption("--qa-backend") or config.getini("qa_backend")
+    if chosen:
+        if chosen not in BACKENDS:
+            msg = f"qa_backend must be one of {', '.join(BACKENDS)}, got {chosen!r}"
+            raise pytest.UsageError(msg)
+        return str(chosen)
+    settings = config.stash.get(CONFIG_KEY, None)
+    return settings.backend if settings is not None else "playwright"
 
 
 def nfr_enabled(config: pytest.Config) -> bool:
@@ -510,12 +530,17 @@ _UI_INSTALL_HINT = (
 
 
 @pytest.fixture
-def ui(request: pytest.FixtureRequest) -> UI:
-    """A Playwright page with readable locators, closed for you after the test.
+def ui(request: pytest.FixtureRequest) -> UI | SeleniumUI:
+    """A browser page with readable locators, closed for you after the test.
 
-    Built on pytest-playwright's ``page`` fixture, so its options work as usual:
-    ``--browser firefox``, ``--headed``, ``--tracing retain-on-failure``.
+    On Playwright (the default) it is built on pytest-playwright's ``page``
+    fixture, so its options work as usual: ``--browser firefox``, ``--headed``,
+    ``--tracing retain-on-failure``. With ``backend = "selenium"`` or
+    ``--qa-backend selenium``, each test gets its own Selenium browser, set up
+    from ``[tool.prodigyqa.selenium]``.
     """
+    if backend(request.config) == "selenium":
+        return _selenium_ui(request)
     try:
         import pytest_playwright  # noqa: F401
     except ImportError:
@@ -532,19 +557,53 @@ def ui(request: pytest.FixtureRequest) -> UI:
     if not nfr_enabled(request.config):
         return UI(page, locators=locators)
 
-    from prodigyqa.nfr import check_page
     from prodigyqa.nfr.probe import PageProbe
 
     probe = PageProbe(page)
-    thresholds = request.config.stash.get(THRESHOLDS_KEY, Thresholds())
-    node = request.node
 
     def on_visit(_page: Any, response: Any) -> None:
-        for result in check_page(probe.collect(response), thresholds):
-            payload = {"type": "nfr", "result": _plain(result.to_dict())}
-            node.user_properties.append((_PROPERTY, payload))
+        _record_page(request, probe.collect(response))
 
     return UI(page, on_visit=on_visit, locators=locators)
+
+
+def _record_page(request: pytest.FixtureRequest, visit: Any) -> None:
+    from prodigyqa.nfr import check_page
+
+    thresholds = request.config.stash.get(THRESHOLDS_KEY, Thresholds())
+    for result in check_page(visit, thresholds):
+        payload = {"type": "nfr", "result": _plain(result.to_dict())}
+        request.node.user_properties.append((_PROPERTY, payload))
+
+
+def _selenium_ui(request: pytest.FixtureRequest) -> SeleniumUI:
+    try:
+        import selenium  # noqa: F401
+    except ImportError:
+        from prodigyqa.ui.selenium import INSTALL_HINT
+
+        pytest.fail(INSTALL_HINT, pytrace=False)
+    from prodigyqa.ui.selenium import SeleniumUI, start_driver
+
+    settings = request.config.stash.get(CONFIG_KEY, None) or Config()
+    driver = start_driver(settings.selenium)
+    request.addfinalizer(driver.quit)
+    locators = request.config.stash.get(LOCATORS_KEY, None)
+    timeout = settings.selenium.timeout_s
+    if not nfr_enabled(request.config):
+        return SeleniumUI(driver, timeout_s=timeout, locators=locators)
+
+    from prodigyqa.nfr.probe import BiDiUnavailableError, SeleniumProbe
+
+    try:
+        probe = SeleniumProbe(driver)
+    except BiDiUnavailableError as exc:
+        pytest.fail(str(exc), pytrace=False)
+
+    def on_visit(_driver: Any) -> None:
+        _record_page(request, probe.collect())
+
+    return SeleniumUI(driver, timeout_s=timeout, on_visit=on_visit, locators=locators)
 
 
 _MCP_INSTALL_HINT = "The mcp_server fixture needs the mcp extra: pip install 'prodigyqa[mcp]'"
