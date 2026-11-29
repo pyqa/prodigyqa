@@ -23,6 +23,7 @@ nav = [
     { "Data" = "guide/data.md" },
     { "Crawling a site" = "guide/crawl.md" },
     { "AI cost" = "guide/ai-cost.md" },
+    { "Where checks run" = "guide/executors.md" },
     { "Coding agents" = "guide/agents.md" },
     { "Locator files" = "guide/locators.md" },
     { "Reports" = "guide/reports.md" },
@@ -53,6 +54,7 @@ nav = [
     { "0017 Site crawl" = "adr/0017-site-crawl.md" },
     { "0018 Observability and AI cost" = "adr/0018-observability-and-ai-cost.md" },
     { "0019 Selenium backend" = "adr/0019-selenium-backend.md" },
+    { "0020 CLI through executors" = "adr/0020-cli-through-executors.md" },
   ] },
 ]
 

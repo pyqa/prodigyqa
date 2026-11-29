@@ -47,9 +47,22 @@ def test_prodigyqa_toml_wins(tmp_path: Path) -> None:
         ("[thresholds]\nlcp = 1", "Unknown threshold"),
         ("urls = [1]", "urls must be"),
         ("urls = [", "prodigyqa.toml"),
+        ("executor = 1", "executor must be a table"),
+        ('[executor]\nimage = "x"', "executor.name must name"),
+        ('[executor]\nname = "docker"\ntimeout_s = 0', "more than 0"),
     ],
 )
 def test_mistakes_say_where_and_what(tmp_path: Path, text: str, message: str) -> None:
     (tmp_path / "prodigyqa.toml").write_text(text)
     with pytest.raises(ConfigError, match=message):
         load_config(tmp_path)
+
+
+def test_the_executor_table_keeps_its_options(tmp_path: Path) -> None:
+    (tmp_path / "prodigyqa.toml").write_text(
+        '[executor]\nname = "docker"\nimage = "shop:1"\nenv = ["TOKEN"]\ntimeout_s = 60\n'
+    )
+    executor = load_config(tmp_path).executor
+    assert (executor.name, executor.timeout_s) == ("docker", 60.0)
+    assert dict(executor.options) == {"image": "shop:1", "env": ["TOKEN"]}
+    assert Config().executor.name == ""

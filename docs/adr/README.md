@@ -25,6 +25,7 @@ they change it.
 | [0017](0017-site-crawl.md) | Crawl a site through the NFR check, with built-in link and spelling checks | Accepted |
 | [0018](0018-observability-and-ai-cost.md) | Check observability from the page load, and meter AI cost in the tests | Accepted |
 | [0019](0019-selenium-backend.md) | Add Selenium as a second browser backend, behind the same `ui` | Accepted |
+| [0020](0020-cli-through-executors.md) | Let `prodigyqa check` run through an executor, with Docker built in | Accepted |
 
 ## Writing a new record
 

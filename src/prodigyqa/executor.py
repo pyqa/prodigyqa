@@ -16,9 +16,10 @@ which runs the job in a new Python process on this machine. A new process
 matters: a long-lived caller such as the MCP server would otherwise keep
 running the code it imported first, not the code an agent just changed.
 
-Other backends, such as a Kubernetes Job, register under the
-``prodigyqa.executors`` entry-point group and are found by
-:func:`get_executor`.
+Other backends register under the ``prodigyqa.executors`` entry-point group
+and are found by :func:`get_executor`. prodigyqa registers ``docker`` itself
+(:class:`prodigyqa.container.DockerExecutor`); a Kubernetes Job or a device
+cloud plugs in the same way.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ import time
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 
 from prodigyqa.results import Run
 
@@ -43,6 +44,10 @@ ENTRY_POINT_GROUP = "prodigyqa.executors"
 _OUTPUT_TAIL = 8_000
 
 JobKind = Literal["tests", "check"]
+
+
+class ExecutorError(RuntimeError):
+    """An executor can't run the job: its tool is missing, or a setting is wrong."""
 
 
 @dataclass(frozen=True)
@@ -118,9 +123,13 @@ def execute(executor: Executor, job: Job) -> Outcome:
         executor.stop()
 
 
-def command_for(job: Job, python: str = sys.executable) -> list[str]:
-    """The command line that runs ``job`` with ``python``."""
-    report = str(job.report_dir)
+def command_for(job: Job, python: str = sys.executable, report: str | None = None) -> list[str]:
+    """The command line that runs ``job`` with ``python``.
+
+    ``report`` overrides where the job writes its report, for an executor whose
+    files sit at another path, such as inside a container.
+    """
+    report = report or str(job.report_dir)
     if job.kind == "tests":
         return [python, "-m", "pytest", *job.args, f"--qa-report={report}", "--color=no"]
     return [python, "-m", "prodigyqa.cli", "check", *job.args, "--report", report]
@@ -235,20 +244,32 @@ class LocalExecutor:
         return self._job
 
 
-def get_executor(name: str = "local") -> Executor:
-    """Find an executor by name: ``local``, or one registered by another package.
+def executor_names() -> list[str]:
+    """The names :func:`get_executor` knows: ``local`` and every registered one."""
+    return sorted({LocalExecutor.name, *(ep.name for ep in entry_points(group=ENTRY_POINT_GROUP))})
+
+
+def get_executor(name: str = "local", **options: Any) -> Executor:
+    """Find an executor by name and start it with ``options``.
+
+    ``name`` is ``local``, ``docker`` or one registered by another package.
+    ``options`` are the executor's own settings, such as ``image`` for
+    ``docker``; they usually come from ``[tool.prodigyqa.executor]``.
 
     Raises:
         LookupError: When no executor has that name. The message lists the ones there are.
+        ExecutorError: When the executor doesn't take those options.
     """
-    if name == LocalExecutor.name:
-        return LocalExecutor()
     found = {ep.name: ep for ep in entry_points(group=ENTRY_POINT_GROUP)}
-    if name not in found:
-        names = ", ".join(sorted({LocalExecutor.name, *found}))
-        msg = f"No executor called {name!r}. Installed executors: {names}."
+    if name != LocalExecutor.name and name not in found:
+        msg = f"No executor called {name!r}. Installed executors: {', '.join(executor_names())}."
         raise LookupError(msg)
-    executor = found[name].load()()
+    factory = LocalExecutor if name == LocalExecutor.name else found[name].load()
+    try:
+        executor = factory(**options)
+    except TypeError as exc:
+        msg = f"The {name!r} executor can't take those options: {exc}"
+        raise ExecutorError(msg) from exc
     if not isinstance(executor, Executor):
         msg = f"The {name!r} executor does not have start, run, collect and stop."
         raise LookupError(msg)

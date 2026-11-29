@@ -10,6 +10,7 @@
     prodigyqa check --api http://localhost:8000/openapi.json # fuzz an API from its spec
     prodigyqa check --code                                   # check the project's own files
     prodigyqa check --compare golden.csv out.csv             # compare two data files
+    prodigyqa check --tests tests/ --executor docker         # run it all in a container
     prodigyqa check                                          # nothing set up: same as --code
     prodigyqa mcp                                            # serve prodigyqa to a coding agent
 
@@ -28,7 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TextIO
 
 from prodigyqa import __version__
-from prodigyqa.config import ConfigError, DataPair, load_config
+from prodigyqa.config import Config, ConfigError, DataPair, load_config
 from prodigyqa.nfr.checks import planned_checks
 from prodigyqa.report import write_report
 from prodigyqa.results import CheckResult, Run, Status
@@ -126,6 +127,12 @@ def _parser() -> argparse.ArgumentParser:
         help="Drive the browser with Playwright or Selenium. Defaults to backend in the "
         "config; Selenium's browser and Grid come from [tool.prodigyqa.selenium].",
     )
+    check.add_argument(
+        "--executor",
+        metavar="NAME",
+        help="Run the whole check somewhere else: 'local' (a new process), 'docker', or "
+        "one a plugin adds. 'none' runs it here. Defaults to [tool.prodigyqa.executor].",
+    )
     check.add_argument("--json", action="store_true", help="Print results.json to stdout.")
     serve = commands.add_parser(
         "mcp",
@@ -211,11 +218,65 @@ def _print_summary(run: Run, html: Path, out: TextIO) -> None:
     out.write(f"report: {html}\n")
 
 
+def _forwarded(args: argparse.Namespace) -> list[str]:
+    """The ``prodigyqa check`` arguments to hand to an executor, which runs them in place."""
+    argv = [*args.urls]
+    argv += [f"--tests={path}" for path in args.tests or []]
+    argv += [f"--mcp={target}" for target in args.mcp or []]
+    argv += [f"--api={spec}" for spec in args.api or []]
+    for expected, actual in args.compare or []:
+        argv += ["--compare", expected, actual]
+    if args.code is not None:
+        argv.append(f"--code={args.code}")
+    argv += ["--crawl"] if args.crawl else []
+    argv += ["--update-contract"] if args.update_contract else []
+    argv += [f"--profile={args.profile}"] if args.profile else []
+    argv += [f"--backend={args.backend}"] if args.backend else []
+    # The executor runs the check where it is, so it must not hand it on again.
+    return [*argv, f"--browser={args.browser}", "--executor=none"]
+
+
+def _check_elsewhere(
+    args: argparse.Namespace, name: str, config: Config, report: str, out: TextIO, err: TextIO
+) -> int:
+    """Run the whole check through an executor and report what it brought back."""
+    from prodigyqa.executor import Job, execute, get_executor
+
+    settings = config.executor
+    options = dict(settings.options) if name == settings.name else {}
+    try:
+        executor = get_executor(name, **options)
+    except LookupError as exc:
+        raise ConfigError(str(exc)) from exc
+    job = Job("check", tuple(_forwarded(args)), Path.cwd(), Path(report), {}, settings.timeout_s)
+    err.write(f"prodigyqa: running the check on the {executor.name} executor\n")
+    outcome = execute(executor, job)
+    if outcome.run is None:
+        why = (
+            f"it ran out of time after {settings.timeout_s:g} s"
+            if outcome.timed_out
+            else f"it stopped with exit code {outcome.exit_code} and wrote no results"
+        )
+        err.write(f"prodigyqa: the {executor.name} executor ran the check, but {why}.\n")
+        if outcome.output.strip():
+            err.write(f"Its last output:\n{outcome.output.rstrip()}\n")
+        return EXIT_FAILED if outcome.timed_out else EXIT_USAGE
+    run = outcome.run
+    if args.json:
+        out.write(run.to_json() + "\n")
+    else:
+        _print_summary(run, Path(report) / "report.html", out)
+    return EXIT_FAILED if run.verdict is Status.FAILED else EXIT_OK
+
+
 def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     """Run ``prodigyqa check`` and return its exit code."""
     config = load_config()
     profile = args.profile or config.profile
     report = args.report or config.report
+    executor = args.executor or config.executor.name
+    if executor and executor != "none":
+        return _check_elsewhere(args, executor, config, report, out, err)
     urls = list(args.urls or config.urls)
     tests = list(args.tests or [])
     servers = list(args.mcp or config.mcp.servers)
@@ -293,6 +354,7 @@ def check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the ``prodigyqa`` command."""
     args = _parser().parse_args(argv)
+    from prodigyqa.executor import ExecutorError
     from prodigyqa.mcp.scenarios import ScenarioError
     from prodigyqa.mcp.session import MissingDependencyError
     from prodigyqa.nfr.browse import BrowserUnavailableError
@@ -301,7 +363,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "mcp":
             return serve_mcp(args)
         return check(args, sys.stdout, sys.stderr)
-    except (ConfigError, BrowserUnavailableError, ScenarioError, MissingDependencyError) as exc:
+    except (
+        ConfigError,
+        BrowserUnavailableError,
+        ExecutorError,
+        ScenarioError,
+        MissingDependencyError,
+    ) as exc:
         sys.stderr.write(f"prodigyqa: {exc}\n")
         return EXIT_USAGE
     except Exception as exc:  # noqa: BLE001 - last resort, with a clear message

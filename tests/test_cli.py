@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
@@ -217,3 +217,106 @@ def test_without_crawl_pages_are_checked_alone(
     _fake_urls(monkeypatch, Status.PASSED, crawls)
     assert cli.main(["check", "https://a.example/"]) == cli.EXIT_OK
     assert not crawls[0][0].enabled
+
+
+class _Boxed:
+    """An executor that records the job and hands back what a real one would."""
+
+    name = "boxed"
+    jobs: ClassVar[list[Any]] = []
+    outcome: ClassVar[Any] = None
+
+    def __init__(self, **options: Any) -> None:
+        self.options = options
+
+    def start(self, job: Any) -> None:
+        _Boxed.jobs.append((job, self.options))
+
+    def run(self) -> int | None:
+        return 0
+
+    def collect(self) -> Any:
+        return _Boxed.outcome
+
+    def stop(self) -> None:
+        pass
+
+
+@pytest.fixture
+def boxed(monkeypatch: pytest.MonkeyPatch) -> type[_Boxed]:
+    from importlib.metadata import EntryPoint
+
+    from prodigyqa import executor as executor_module
+
+    _Boxed.jobs = []
+    found = [EntryPoint("boxed", "tests.test_cli:_Boxed", executor_module.ENTRY_POINT_GROUP)]
+    monkeypatch.setattr(executor_module, "entry_points", lambda group: found)
+    return _Boxed
+
+
+def test_the_executor_runs_the_whole_check_and_its_run_is_reported(
+    project: Path, boxed: type[_Boxed], capsys: pytest.CaptureFixture[str]
+) -> None:
+    from prodigyqa.executor import Outcome
+    from prodigyqa.results import Run
+
+    (project / "prodigyqa.toml").write_text(
+        '[executor]\nname = "boxed"\nimage = "shop:1"\ntimeout_s = 90\n'
+    )
+    run = Run(target="https://a.example/")
+    run.add(*_checks(Status.FAILED))
+    boxed.outcome = Outcome(run, exit_code=1)
+    argv = ["check", "https://a.example/", "--tests", "tests", "--crawl", "--profile", "release"]
+    assert cli.main([*argv, "--compare", "a.csv", "b.csv", "--report", "out"]) == cli.EXIT_FAILED
+    job, options = boxed.jobs[0]
+    assert options == {"image": "shop:1"}
+    assert (job.kind, job.report_dir, job.cwd, job.timeout_s) == ("check", Path("out"), project, 90)
+    assert job.args == (
+        "https://a.example/", "--tests=tests", "--compare", "a.csv", "b.csv", "--crawl",
+        "--profile=release", "--browser=chromium", "--executor=none",
+    )  # fmt: skip
+    captured = capsys.readouterr()
+    assert "on the boxed executor" in captured.err
+    assert "FAILED   accessibility (https://a.example/): 1 problem(s)" in captured.out
+    assert f"report: {Path('out') / 'report.html'}" in captured.out
+
+
+def test_none_runs_here_even_when_the_config_names_an_executor(
+    project: Path, boxed: type[_Boxed]
+) -> None:
+    (project / "prodigyqa.toml").write_text('[executor]\nname = "boxed"\n')
+    assert cli.main(["check", "--code", "--executor", "none"]) == cli.EXIT_OK
+    assert boxed.jobs == []
+
+
+def test_a_job_with_no_results_shows_why(
+    project: Path, boxed: type[_Boxed], capsys: pytest.CaptureFixture[str]
+) -> None:
+    from prodigyqa.executor import Outcome
+
+    boxed.outcome = Outcome(None, exit_code=125, output="Unable to find image\n")
+    assert cli.main(["check", "--code", "--executor", "boxed"]) == cli.EXIT_USAGE
+    err = capsys.readouterr().err
+    assert "stopped with exit code 125 and wrote no results" in err
+    assert "Unable to find image" in err
+    boxed.outcome = Outcome(None, exit_code=None, timed_out=True)
+    assert cli.main(["check", "--code", "--executor", "boxed", "--json"]) == cli.EXIT_FAILED
+    assert "ran out of time after 1800 s" in capsys.readouterr().err
+
+
+def test_an_unknown_executor_is_a_usage_error(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["check", "--executor", "kubernetes"]) == cli.EXIT_USAGE
+    assert "Installed executors: docker, local" in capsys.readouterr().err
+    assert cli.main(["check", "--executor", "docker"]) == cli.EXIT_USAGE  # no image
+
+
+def test_the_local_executor_runs_the_check_in_a_new_process(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "settings.json").write_text('{"a": 1, "a": 2}', encoding="utf-8")
+    assert cli.main(["check", "--code", "--executor", "local", "--json"]) == cli.EXIT_FAILED
+    data = json.loads(capsys.readouterr().out)
+    assert data["verdict"] == "failed"
+    assert (project / "prodigyqa-report" / "report.html").is_file()

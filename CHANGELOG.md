@@ -32,6 +32,11 @@ All notable changes are recorded here. The format follows
   this machine or a Selenium Grid (`[tool.prodigyqa.selenium]`, the new
   `selenium` extra). Elements wait until they are ready and must match one
   element, so tests need no explicit waits (ADR 0019).
+- Executors for the CLI: `prodigyqa check --executor NAME`, or
+  `[tool.prodigyqa.executor]`, runs the whole check in a new process
+  (`local`), a fresh container (`docker`, or Podman) or wherever a plugin
+  registers under `prodigyqa.executors`, with the same report and exit codes.
+  `get_executor()` now takes the executor's options (ADR 0020).
 
 ### Changed
 

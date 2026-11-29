@@ -28,6 +28,12 @@ headless = true
 remote_url = ""             # a Selenium Grid; ${NAME} comes from your environment
 timeout_s = 10              # how long actions and expect wait
 
+[tool.prodigyqa.executor]   # see "Where checks run"; having it runs every check there
+name = "docker"             # local, docker, or one a plugin adds
+image = "ghcr.io/acme/shop-tests:1.4"
+env = ["SHOP_TOKEN"]        # passed in by name
+timeout_s = 1800            # for the whole run
+
 [tool.prodigyqa.mcp]     # see "Testing MCP servers"
 servers = ["uv run python server.py"]   # commands run from this file's directory
 scenarios = "mcp-scenarios.toml"

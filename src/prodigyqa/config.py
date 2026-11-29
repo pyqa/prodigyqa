@@ -50,6 +50,7 @@ _KEYS = {
     "ai",
     "backend",
     "selenium",
+    "executor",
 }
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
 _CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
@@ -222,6 +223,23 @@ class SeleniumConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class ExecutorConfig:
+    """Where ``prodigyqa check`` runs, from ``[tool.prodigyqa.executor]``.
+
+    Attributes:
+        name: An executor's name, like ``"local"`` or ``"docker"``. Empty runs
+            the check in this process, as before.
+        timeout_s: How long the whole run may take before it is stopped.
+        options: The table's other keys, handed to the executor as it starts,
+            like ``image`` for ``docker``. Each executor says which it takes.
+    """
+
+    name: str = ""
+    timeout_s: float = 1800.0
+    options: tuple[tuple[str, Any], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class DataPair:
     """One comparison from ``[[tool.prodigyqa.data]]``.
 
@@ -259,6 +277,7 @@ class Config:
     ai: AIConfig = field(default_factory=AIConfig)
     backend: str = "playwright"
     selenium: SeleniumConfig = field(default_factory=SeleniumConfig)
+    executor: ExecutorConfig = field(default_factory=ExecutorConfig)
     source: Path | None = None
 
     @property
@@ -508,6 +527,24 @@ def _selenium(raw: Any, path: Path) -> SeleniumConfig:
     )
 
 
+def _executor(raw: Any, path: Path) -> ExecutorConfig:
+    if raw is None:
+        return ExecutorConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: executor must be a table, like [tool.prodigyqa.executor]."
+        raise ConfigError(msg)
+    name = raw.get("name", "")
+    if not isinstance(name, str) or not name:
+        msg = f'{path}: executor.name must name an executor, like "docker".'
+        raise ConfigError(msg)
+    timeout = _number(raw.get("timeout_s", 1800.0), "executor.timeout_s", path)
+    if timeout <= 0:
+        msg = f"{path}: executor.timeout_s must be more than 0."
+        raise ConfigError(msg)
+    options = tuple(sorted((k, v) for k, v in raw.items() if k not in {"name", "timeout_s"}))
+    return ExecutorConfig(name=name, timeout_s=timeout, options=options)
+
+
 def _data(raw: Any, path: Path) -> tuple[DataPair, ...]:
     example = '[[tool.prodigyqa.data]] with expected = "golden.csv" and actual = "out.csv"'
     if isinstance(raw, dict):
@@ -589,5 +626,6 @@ def load_config(start: Path | None = None) -> Config:
         ai=_ai(table.get("ai"), path),
         backend=str(backend),
         selenium=_selenium(table.get("selenium"), path),
+        executor=_executor(table.get("executor"), path),
         source=path,
     )

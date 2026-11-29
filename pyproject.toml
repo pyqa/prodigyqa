@@ -68,6 +68,10 @@ prodigyqa = "prodigyqa.cli:main"
 [project.entry-points.pytest11]
 prodigyqa = "prodigyqa.plugin"
 
+# Where prodigyqa check runs (--executor NAME). Other packages add their own here.
+[project.entry-points."prodigyqa.executors"]
+docker = "prodigyqa.container:DockerExecutor"
+
 [project.urls]
 Homepage = "https://pyqa.github.io/prodigyqa/"
 Documentation = "https://pyqa.github.io/prodigyqa/"
