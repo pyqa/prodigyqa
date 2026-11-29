@@ -40,7 +40,8 @@ All notable changes are recorded here. The format follows
 - Visual check: `visual.check("name")` in tests, and every page
   `prodigyqa check URL` loads once `prodigyqa-baselines/` exists, compares a
   screenshot with its approved baseline, with masks, a tolerance and the
-  changes drawn in red in the report. `--update-baselines` and
+  changes drawn in red in the report. It compares like pixelmatch, in numpy,
+  so anti-aliasing doesn't count as a change. `--update-baselines` and
   `--qa-update-baselines` approve. `compare_images()` replaces 1.x
   `ImageCompare`. New `visual` extra (ADR 0021).
 

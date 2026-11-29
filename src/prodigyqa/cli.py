@@ -33,7 +33,7 @@ from prodigyqa.config import Config, ConfigError, DataPair, load_config
 from prodigyqa.report import write_report
 from prodigyqa.results import CheckResult, Run, Status
 from prodigyqa.visual.check import PageShots, not_set_up
-from prodigyqa.visual.compare import VisualUnavailableError, require_pillow
+from prodigyqa.visual.compare import VisualUnavailableError, require_visual
 
 if TYPE_CHECKING:
     import pytest
@@ -219,7 +219,7 @@ def _page_shots(config: Config, report: Path, *, update: bool) -> PageShots | No
     if not update and not (config.base / config.visual.baselines).is_dir():
         return None
     if not update:
-        require_pillow()
+        require_visual()
     return PageShots(config.visual, config.base, report, update=update)
 
 

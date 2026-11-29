@@ -18,7 +18,7 @@ from prodigyqa.visual import (
     Comparer,
     Diff,
     PageShots,
-    PillowComparer,
+    PixelmatchComparer,
     VisualUnavailableError,
     check_image,
     compare_images,
@@ -27,7 +27,7 @@ from prodigyqa.visual import (
     url_name,
 )
 from prodigyqa.visual.check import boxes
-from prodigyqa.visual.compare import read_image, require_pillow
+from prodigyqa.visual.compare import read_image, require_visual
 
 WHITE = (255, 255, 255)
 
@@ -66,6 +66,29 @@ def test_small_colour_moves_stay_under_the_threshold() -> None:
     assert compare_images(png(), nearly_white, threshold=0).changed == 1
 
 
+def _edge(shade: int) -> bytes:
+    """A black square on white whose left edge is one column of grey."""
+    dots = {(x, y): (0, 0, 0) for x in range(4, 8) for y in range(2, 8)}
+    dots.update({(3, y): (shade, shade, shade) for y in range(2, 8)})
+    return png(dots=dots)
+
+
+def test_anti_aliasing_is_not_a_change_but_is_drawn() -> None:
+    diff = compare_images(_edge(90), _edge(200))  # the edge rendered a little softer
+    assert (diff.changed, diff.antialiased) == (0, 6)
+    moved = compare_images(_edge(90), png(dots={(5, 5): (0, 0, 0)}))
+    assert moved.changed > 0
+    assert moved.image is not None
+    drawn = Image.open(io.BytesIO(moved.image)).convert("RGB")
+    assert drawn.getpixel((5, 2)) == (230, 0, 0)
+
+
+def test_colour_changes_weigh_like_eyes_see_them() -> None:
+    darker = compare_images(png(), png(dots={(1, 1): (200, 200, 200)}))
+    tinted = compare_images(png(), png(dots={(1, 1): (255, 255, 200)}))
+    assert (darker.changed, tinted.changed) == (1, 0)  # yellow on white is hard to see
+
+
 def test_masked_boxes_are_left_out() -> None:
     clock = png(dots={(5, 5): (0, 0, 0)})
     assert compare_images(png(), clock, masks=[(4, 4, 6, 6)]).changed == 0
@@ -98,7 +121,7 @@ def test_another_comparer_can_take_over() -> None:
         def compare(self, expected: bytes, actual: bytes, **_: Any) -> Diff:
             return Diff((1, 1), (1, 1), changed=1)
 
-    assert isinstance(PillowComparer(), Comparer)
+    assert isinstance(PixelmatchComparer(), Comparer)
     assert compare_images(png(), png(), comparer=Always()).changed == 1
 
 
@@ -188,10 +211,13 @@ def test_not_set_up_is_named_not_hidden() -> None:
     assert (result.category, result.status, result.gate) == (Category.VISUAL, Status.SKIPPED, False)
 
 
-def test_without_pillow_the_fix_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(sys.modules, "PIL", None)
+@pytest.mark.parametrize("module", ["PIL", "numpy"])
+def test_without_pillow_or_numpy_the_fix_is_named(
+    monkeypatch: pytest.MonkeyPatch, module: str
+) -> None:
+    monkeypatch.setitem(sys.modules, module, None)
     with pytest.raises(VisualUnavailableError, match=r"prodigyqa\[visual\]"):
-        require_pillow()
+        require_visual()
 
 
 def test_the_visual_table(tmp_path: Path) -> None:

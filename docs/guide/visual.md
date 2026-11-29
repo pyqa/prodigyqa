@@ -4,6 +4,10 @@ The visual check compares a screenshot with an approved one, the baseline, and
 fails when the page looks different. The report shows the baseline, the new
 screenshot and what changed in red.
 
+It compares the way pixelmatch does: colour changes count by how much they
+show to the eye, and the soft edges of text that render a little differently
+(anti-aliasing) don't count. They are drawn in yellow, so you can see them.
+
 ```bash
 pip install 'prodigyqa[visual]'
 ```
@@ -49,7 +53,7 @@ review then shows the old and new images side by side.
 [tool.prodigyqa.visual]
 baselines = "prodigyqa-baselines"   # relative to the config file
 tolerance = 0.001                   # share of pixels that may change: 0.1%
-threshold = 0.1                     # how far a pixel's colour may move first
+threshold = 0.1                     # how far a pixel's colour may move first, 0 to 1
 mask = ["#clock", ".ad"]            # parts to leave out on every page
 ```
 

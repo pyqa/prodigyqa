@@ -1,4 +1,4 @@
-# 0021. Check how pages look against approved baselines, in pure Python first
+# 0021. Check how pages look against approved baselines, with pixelmatch's algorithm in numpy
 
 - Status: Accepted
 - Date: 2026-11-29
@@ -14,14 +14,21 @@ look like the one we approved, and if not, where did it change?
 
 What we weighed (checked 2026-11-29):
 
-- Pillow 13.0 is current on PyPI (Python 3.11 and later). `ImageChops`
-  computes per-pixel differences in C, so a pure-Python check stays fast for
-  screenshots: about 40 ms for a 1280x720 page with 500 changed pixels,
-  reading and writing the PNGs included, measured in a development container.
-- Pixel diffs flag anti-aliasing and colour noise unless each pixel may move a
-  little before it counts. A per-pixel threshold and a small share of pixels
-  allowed to change handle that; SSIM adds a dependency and a number that is
-  hard to explain in a failure message.
+- A plain per-channel difference flags anti-aliasing: the same text rendered
+  a little differently changes the shade of every edge pixel. pixelmatch's
+  algorithm, widely used for screenshot tests, measures colour difference in
+  YIQ space, which weighs brightness the way eyes do, and leaves out pixels
+  that only look like anti-aliasing. SSIM gives a score that is hard to explain
+  in a failure message.
+- The project's stack comparison (API and image comparison, 2026-11-28)
+  recommended pixelmatch's algorithm on numpy now, kept as the fallback, with
+  an optional Rust core in a later release. Measured in a development
+  container, numpy and Pillow compare a 1280x720 page in about 40 ms when
+  nothing changed and about 90 ms with a changed box, reading the PNGs and
+  drawing the changes included. That port matches a reference port of
+  pixelmatch pixel for pixel on the same images.
+- Pillow 13.0 and numpy 2.5 are current on PyPI, both with wheels for Python
+  3.11 and later. Pillow reads and writes the PNGs; numpy does the maths.
 - Playwright's `page.screenshot()` and Selenium's `get_screenshot_as_png()`
   both return PNGs of the viewport. Animations, transitions and the text
   cursor make the same page differ between shots; a style that turns them off
@@ -39,9 +46,10 @@ What we weighed (checked 2026-11-29):
   with the code. `--update-baselines` (CLI) and `--qa-update-baselines`
   (pytest) approve how things look now; nothing is approved silently.
 - The check fails when more than `tolerance` of the pixels (0.1% by default)
-  moved by more than `threshold` of the colour range (10%), or when the size
-  changed. The message says how much changed and where; the report shows the
-  baseline, the new screenshot and the changes in red.
+  moved by more than `threshold` (0.1, pixelmatch's default) and aren't
+  anti-aliasing, or when the size changed. The message says how much changed
+  and where; the report shows the baseline, the new screenshot and the
+  changes in red, with anti-aliasing in yellow.
 - `mask` lists CSS selectors to leave out, like a clock or an ad: their boxes
   are painted the same in both images before comparing.
 - In tests, the `visual` fixture checks the `ui` page, on either backend, or
@@ -51,9 +59,9 @@ What we weighed (checked 2026-11-29):
   exists (or with `--update-baselines`). A page with no baseline warns. Before
   that, one skipped `visual` check says how to start.
 - The comparison sits behind a `Comparer` protocol: two PNGs and masks in, a
-  `Diff` out. `PillowComparer` is the default. `compare_images()` is the
-  replacement for `ImageCompare`.
-- Pillow comes with the `visual` extra.
+  `Diff` out. `PixelmatchComparer`, in numpy, is the default and stays the
+  fallback. `compare_images()` is the replacement for `ImageCompare`.
+- Pillow and numpy come with the `visual` extra.
 
 ## Consequences
 
@@ -64,5 +72,6 @@ What we weighed (checked 2026-11-29):
   executor (ADR 0020) or one CI image.
 - Screenshots are of the viewport, not the full page, the same on both
   backends.
-- A faster comparer can replace `PillowComparer` by implementing `Comparer`,
+- A faster comparer, such as an optional Rust wheel, can replace
+  `PixelmatchComparer` by implementing `Comparer`,
   with no change to baselines, reports or tests.

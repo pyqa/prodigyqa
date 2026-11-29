@@ -20,7 +20,7 @@ from prodigyqa.visual.compare import (
     Box,
     Comparer,
     Diff,
-    PillowComparer,
+    PixelmatchComparer,
     VisualUnavailableError,
     compare_images,
 )
@@ -32,7 +32,7 @@ __all__ = [
     "Comparer",
     "Diff",
     "PageShots",
-    "PillowComparer",
+    "PixelmatchComparer",
     "VisualUnavailableError",
     "check_image",
     "compare_images",
