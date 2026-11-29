@@ -18,6 +18,11 @@ need one, it lives next to your other tool settings:
     [tool.prodigyqa.api]
     specs = ["https://staging.example.com/openapi.json"]
 
+    [[tool.prodigyqa.data]]
+    expected = "tests/golden/orders.csv"
+    actual = "out/orders.csv"
+    key = ["order_id"]
+
 A ``prodigyqa.toml`` file takes the same keys without the ``[tool.prodigyqa]``
 prefix, and wins over ``pyproject.toml`` when both exist.
 """
@@ -31,10 +36,33 @@ from typing import Any
 
 from prodigyqa.nfr.checks import Thresholds
 
-_KEYS = {"urls", "profile", "report", "thresholds", "locators", "mcp", "api", "code"}
+_KEYS = {
+    "urls",
+    "profile",
+    "report",
+    "thresholds",
+    "locators",
+    "mcp",
+    "api",
+    "code",
+    "data",
+    "crawl",
+    "ai",
+    "backend",
+    "selenium",
+    "executor",
+    "visual",
+}
 _MCP_KEYS = {"servers", "scenarios", "contracts", "env", "ignore"}
 _CODE_KEYS = {"exclude", "ignore", "skip", "allow_destructive", "live_markers", "ignore_hosts"}
 _API_KEYS = {"specs", "base_url", "app", "methods", "headers", "examples", "max_time_s", "ignore"}
+_AI_KEYS = {"budget_usd", "tokens_per_test", "prices", "hosts"}
+_CRAWL_KEYS = {"max_pages", "words", "exclude", "external"}
+_SELENIUM_KEYS = {"browser", "headless", "remote_url", "timeout_s"}
+_VISUAL_KEYS = {"baselines", "tolerance", "threshold", "mask"}
+BACKENDS = ("playwright", "selenium")
+SELENIUM_BROWSERS = ("chrome", "firefox", "edge")
+_DATA_KEYS = {"expected", "actual", "key", "ignore", "tolerance", "sheet"}
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 DEFAULT_SCENARIOS = "mcp-scenarios.toml"
 
@@ -125,6 +153,136 @@ class CodeConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class ModelPrice:
+    """What a model costs, in USD per million tokens.
+
+    ``model`` matches by prefix, so ``"gpt-5-mini"`` also prices dated versions.
+    """
+
+    model: str
+    input: float
+    output: float
+
+
+@dataclass(frozen=True, slots=True)
+class AIConfig:
+    """Budgets for the model calls tests make, from ``[tool.prodigyqa.ai]``.
+
+    Attributes:
+        budget_usd: The most the whole run may spend; over it fails. Needs ``prices``.
+        tokens_per_test: Tokens one test may use before it warns.
+        prices: What each model costs, since prices change and differ by plan.
+        hosts: Your own model gateways, read as OpenAI-compatible APIs.
+    """
+
+    budget_usd: float | None = None
+    tokens_per_test: int | None = None
+    prices: tuple[ModelPrice, ...] = ()
+    hosts: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class CrawlConfig:
+    """Settings for crawling, from ``[tool.prodigyqa.crawl]``.
+
+    Having the table at all turns crawling on for the ``urls`` in the config,
+    like ``--crawl`` on the command line.
+
+    Attributes:
+        enabled: Whether to crawl from the start pages.
+        max_pages: Pages to visit in all, start pages included.
+        words: Words the spelling check should accept, such as product names,
+            or ``.txt`` files of them (one per line), relative to the config.
+        exclude: URL or path patterns not to visit or follow, like ``"/admin/*"``.
+        external: Whether to follow links to other sites.
+    """
+
+    enabled: bool = False
+    max_pages: int = 25
+    words: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
+    external: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class SeleniumConfig:
+    """Settings for the Selenium backend, from ``[tool.prodigyqa.selenium]``.
+
+    Attributes:
+        browser: ``"chrome"``, ``"firefox"`` or ``"edge"``.
+        headless: Run the browser without a window.
+        remote_url: A Selenium Grid, like ``"http://grid:4444"``. Empty runs the
+            browser on this machine. Write secrets as ``${NAME}`` so they come
+            from your environment, never from the config.
+        timeout_s: How long finding an element, acting on it or an
+            ``expect`` waits before it fails.
+    """
+
+    browser: str = "chrome"
+    headless: bool = True
+    remote_url: str = ""
+    timeout_s: float = 10.0
+
+
+@dataclass(frozen=True, slots=True)
+class VisualConfig:
+    """Settings for the visual check, from ``[tool.prodigyqa.visual]``.
+
+    Attributes:
+        baselines: The directory of approved screenshots, relative to the
+            config file. Commit it with the code.
+        tolerance: The share of pixels, from 0 to 1, that may change before
+            the check fails. The default, 0.001, is one pixel in a thousand.
+        threshold: How far a pixel's colour may move, from 0 to 1, before it
+            counts as changed, so anti-aliasing doesn't.
+        mask: CSS selectors of parts to leave out on every page, like a clock.
+    """
+
+    baselines: str = "prodigyqa-baselines"
+    tolerance: float = 0.001
+    threshold: float = 0.1
+    mask: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutorConfig:
+    """Where ``prodigyqa check`` runs, from ``[tool.prodigyqa.executor]``.
+
+    Attributes:
+        name: An executor's name, like ``"local"`` or ``"docker"``. Empty runs
+            the check in this process, as before.
+        timeout_s: How long the whole run may take before it is stopped.
+        options: The table's other keys, handed to the executor as it starts,
+            like ``image`` for ``docker``. Each executor says which it takes.
+    """
+
+    name: str = ""
+    timeout_s: float = 1800.0
+    options: tuple[tuple[str, Any], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class DataPair:
+    """One comparison from ``[[tool.prodigyqa.data]]``.
+
+    Attributes:
+        expected: The approved file, relative to the config file.
+        actual: The file to check, relative to the config file.
+        key: Column(s) that identify a row, so row order doesn't matter.
+        ignore: Columns, JSON keys or JSON paths (``$.meta.generated``) to leave out.
+        tolerance: How far apart two numbers may be and still count as equal.
+        sheet: The Excel sheet to compare; every sheet when empty.
+    """
+
+    expected: str
+    actual: str
+    key: tuple[str, ...] = ()
+    ignore: tuple[str, ...] = ()
+    tolerance: float = 0.0
+    sheet: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
     """Settings after defaults are applied."""
 
@@ -136,6 +294,13 @@ class Config:
     mcp: MCPConfig = field(default_factory=MCPConfig)
     api: APIConfig = field(default_factory=APIConfig)
     code: CodeConfig = field(default_factory=CodeConfig)
+    data: tuple[DataPair, ...] = ()
+    crawl: CrawlConfig = field(default_factory=CrawlConfig)
+    ai: AIConfig = field(default_factory=AIConfig)
+    backend: str = "playwright"
+    selenium: SeleniumConfig = field(default_factory=SeleniumConfig)
+    executor: ExecutorConfig = field(default_factory=ExecutorConfig)
+    visual: VisualConfig = field(default_factory=VisualConfig)
     source: Path | None = None
 
     @property
@@ -261,6 +426,217 @@ def _code(raw: Any, path: Path) -> CodeConfig:
     return CodeConfig(**values)
 
 
+def _number(value: Any, key: str, path: Path) -> float:
+    if isinstance(value, int | float) and not isinstance(value, bool) and value >= 0:
+        return float(value)
+    msg = f"{path}: {key} must be a number of at least 0."
+    raise ConfigError(msg)
+
+
+def _ai(raw: Any, path: Path) -> AIConfig:
+    if raw is None:
+        return AIConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: ai must be a table, like [tool.prodigyqa.ai]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _AI_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown ai key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_AI_KEYS))}."
+        )
+        raise ConfigError(msg)
+    prices_raw = raw.get("prices", {})
+    if not isinstance(prices_raw, dict):
+        msg = (
+            f"{path}: ai.prices must be a table of models, like "
+            '{ "gpt-5-mini" = { input = 0.25, output = 2.0 } }.'
+        )
+        raise ConfigError(msg)
+    prices = []
+    for model, price in prices_raw.items():
+        if not isinstance(price, dict) or set(price) != {"input", "output"}:
+            msg = (
+                f"{path}: ai.prices.{model} must have input and output, in USD per million "
+                f"tokens, like {{ input = 0.25, output = 2.0 }}."
+            )
+            raise ConfigError(msg)
+        prices.append(
+            ModelPrice(
+                model,
+                _number(price["input"], f"ai.prices.{model}.input", path),
+                _number(price["output"], f"ai.prices.{model}.output", path),
+            )
+        )
+    budget = raw.get("budget_usd")
+    tokens = raw.get("tokens_per_test")
+    if tokens is not None and (
+        not isinstance(tokens, int) or isinstance(tokens, bool) or tokens < 1
+    ):
+        msg = f"{path}: ai.tokens_per_test must be a whole number of at least 1."
+        raise ConfigError(msg)
+    if budget is not None and not prices:
+        msg = f"{path}: ai.budget_usd needs ai.prices, so prodigyqa knows what each call costs."
+        raise ConfigError(msg)
+    return AIConfig(
+        budget_usd=None if budget is None else _number(budget, "ai.budget_usd", path),
+        tokens_per_test=tokens,
+        prices=tuple(prices),
+        hosts=_strings(raw.get("hosts", []), "ai.hosts", path),
+    )
+
+
+def _crawl(raw: Any, path: Path) -> CrawlConfig:
+    if raw is None:
+        return CrawlConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: crawl must be a table, like [tool.prodigyqa.crawl]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _CRAWL_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown crawl key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_CRAWL_KEYS))}."
+        )
+        raise ConfigError(msg)
+    pages = raw.get("max_pages", 25)
+    if not isinstance(pages, int) or isinstance(pages, bool) or pages < 1:
+        msg = f"{path}: crawl.max_pages must be a whole number of at least 1."
+        raise ConfigError(msg)
+    external = raw.get("external", True)
+    if not isinstance(external, bool):
+        msg = f"{path}: crawl.external must be true or false."
+        raise ConfigError(msg)
+    return CrawlConfig(
+        enabled=True,
+        max_pages=pages,
+        words=_strings(raw.get("words", []), "crawl.words", path),
+        exclude=_strings(raw.get("exclude", []), "crawl.exclude", path),
+        external=external,
+    )
+
+
+def _selenium(raw: Any, path: Path) -> SeleniumConfig:
+    if raw is None:
+        return SeleniumConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: selenium must be a table, like [tool.prodigyqa.selenium]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _SELENIUM_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown selenium key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_SELENIUM_KEYS))}."
+        )
+        raise ConfigError(msg)
+    browser = raw.get("browser", "chrome")
+    if browser not in SELENIUM_BROWSERS:
+        msg = (
+            f"{path}: selenium.browser must be one of {', '.join(SELENIUM_BROWSERS)}, "
+            f"got {browser!r}."
+        )
+        raise ConfigError(msg)
+    headless = raw.get("headless", True)
+    if not isinstance(headless, bool):
+        msg = f"{path}: selenium.headless must be true or false."
+        raise ConfigError(msg)
+    remote_url = raw.get("remote_url", "")
+    if not isinstance(remote_url, str):
+        msg = f'{path}: selenium.remote_url must be a URL, like "http://localhost:4444".'
+        raise ConfigError(msg)
+    timeout = _number(raw.get("timeout_s", 10.0), "selenium.timeout_s", path)
+    return SeleniumConfig(
+        browser=str(browser), headless=headless, remote_url=remote_url, timeout_s=timeout
+    )
+
+
+def _visual(raw: Any, path: Path) -> VisualConfig:
+    if raw is None:
+        return VisualConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: visual must be a table, like [tool.prodigyqa.visual]."
+        raise ConfigError(msg)
+    unknown = sorted(set(raw) - _VISUAL_KEYS)
+    if unknown:
+        msg = (
+            f"{path}: unknown visual key(s) {', '.join(unknown)}. "
+            f"Valid keys: {', '.join(sorted(_VISUAL_KEYS))}."
+        )
+        raise ConfigError(msg)
+    baselines = raw.get("baselines", "prodigyqa-baselines")
+    if not isinstance(baselines, str) or not baselines:
+        msg = f'{path}: visual.baselines must be a directory, like "prodigyqa-baselines".'
+        raise ConfigError(msg)
+    shares = {}
+    for key, default in (("tolerance", 0.001), ("threshold", 0.1)):
+        shares[key] = _number(raw.get(key, default), f"visual.{key}", path)
+        if shares[key] > 1:
+            msg = f"{path}: visual.{key} is a share from 0 to 1, like 0.001; got {shares[key]:g}."
+            raise ConfigError(msg)
+    return VisualConfig(
+        baselines=baselines,
+        tolerance=shares["tolerance"],
+        threshold=shares["threshold"],
+        mask=_strings(raw.get("mask", []), "visual.mask", path),
+    )
+
+
+def _executor(raw: Any, path: Path) -> ExecutorConfig:
+    if raw is None:
+        return ExecutorConfig()
+    if not isinstance(raw, dict):
+        msg = f"{path}: executor must be a table, like [tool.prodigyqa.executor]."
+        raise ConfigError(msg)
+    name = raw.get("name", "")
+    if not isinstance(name, str) or not name:
+        msg = f'{path}: executor.name must name an executor, like "docker".'
+        raise ConfigError(msg)
+    timeout = _number(raw.get("timeout_s", 1800.0), "executor.timeout_s", path)
+    if timeout <= 0:
+        msg = f"{path}: executor.timeout_s must be more than 0."
+        raise ConfigError(msg)
+    options = tuple(sorted((k, v) for k, v in raw.items() if k not in {"name", "timeout_s"}))
+    return ExecutorConfig(name=name, timeout_s=timeout, options=options)
+
+
+def _data(raw: Any, path: Path) -> tuple[DataPair, ...]:
+    example = '[[tool.prodigyqa.data]] with expected = "golden.csv" and actual = "out.csv"'
+    if isinstance(raw, dict):
+        raw = [raw]
+    if not isinstance(raw, list) or not all(isinstance(t, dict) for t in raw):
+        msg = f"{path}: data must be a list of tables, like {example}."
+        raise ConfigError(msg)
+    pairs: list[DataPair] = []
+    for number, table in enumerate(raw, start=1):
+        unknown = sorted(set(table) - _DATA_KEYS)
+        if unknown:
+            msg = (
+                f"{path}: unknown data key(s) {', '.join(unknown)} in entry {number}. "
+                f"Valid keys: {', '.join(sorted(_DATA_KEYS))}."
+            )
+            raise ConfigError(msg)
+        if not isinstance(table.get("expected"), str) or not isinstance(table.get("actual"), str):
+            msg = (
+                f"{path}: data entry {number} needs expected and actual file paths, like {example}."
+            )
+            raise ConfigError(msg)
+        tolerance = table.get("tolerance", 0.0)
+        if not isinstance(tolerance, int | float) or isinstance(tolerance, bool) or tolerance < 0:
+            msg = f"{path}: data entry {number}: tolerance must be a number, 0 or more."
+            raise ConfigError(msg)
+        pairs.append(
+            DataPair(
+                expected=table["expected"],
+                actual=table["actual"],
+                key=_strings(table.get("key", []), "data.key", path),
+                ignore=_strings(table.get("ignore", []), "data.ignore", path),
+                tolerance=float(tolerance),
+                sheet=str(table.get("sheet", "")),
+            )
+        )
+    return tuple(pairs)
+
+
 def load_config(start: Path | None = None) -> Config:
     """Load the nearest config, or the defaults when there is none."""
     path = find_config_file((start or Path.cwd()).resolve())
@@ -286,6 +662,10 @@ def load_config(start: Path | None = None) -> Config:
     except (TypeError, ValueError) as exc:
         msg = f"{path}: {exc}"
         raise ConfigError(msg) from exc
+    backend = table.get("backend", "playwright")
+    if backend not in BACKENDS:
+        msg = f"{path}: backend must be one of {', '.join(BACKENDS)}, got {backend!r}."
+        raise ConfigError(msg)
     return Config(
         urls=_strings(table.get("urls", []), "urls", path),
         profile=str(profile),
@@ -295,5 +675,12 @@ def load_config(start: Path | None = None) -> Config:
         mcp=_mcp(table.get("mcp", {}), path),
         api=_api(table.get("api", {}), path),
         code=_code(table.get("code", {}), path),
+        data=_data(table.get("data", []), path),
+        crawl=_crawl(table.get("crawl"), path),
+        ai=_ai(table.get("ai"), path),
+        backend=str(backend),
+        selenium=_selenium(table.get("selenium"), path),
+        executor=_executor(table.get("executor"), path),
+        visual=_visual(table.get("visual"), path),
         source=path,
     )

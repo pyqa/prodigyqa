@@ -3,10 +3,12 @@
 ## `prodigyqa check`
 
 ```text
-prodigyqa check [URL ...] [--tests PATH] [--mcp TARGET] [--api SPEC] [--code [DIR]]
-                [--update-contract]
+prodigyqa check [URL ...] [--tests PATH] [--crawl] [--mcp TARGET] [--api SPEC]
+                [--code [DIR]] [--compare EXPECTED ACTUAL]
+                [--update-contract] [--update-baselines]
                 [--profile {default,release}] [--report DIR]
-                [--browser {chromium,firefox,webkit}] [--json]
+                [--browser {chromium,firefox,webkit}] [--backend {playwright,selenium}]
+                [--executor NAME] [--json]
 ```
 
 | Exit code | Means |
@@ -32,6 +34,16 @@ load, or a run that tested nothing, is one `errored` check named `api-fuzz`.
 [Checking the project's files](../guide/code.md). With no URL, `--tests`,
 `--mcp` or `--api`, and nothing in the config to check, `prodigyqa check`
 runs these on the project the config is in, or the current folder.
+
+`--crawl` also checks the pages each URL links to on the same site, then a
+`broken-links` and a `spelling` check; see [Crawling a site](../guide/crawl.md).
+`--compare` compares two data files and is repeatable; see
+[Data](../guide/data.md). `--update-baselines` approves how the pages look now
+as the visual baselines; see [Visual checks](../guide/visual.md).
+`--backend selenium` loads the URLs and runs the tests through Selenium; see
+[Selenium and Grids](../guide/selenium.md). `--executor NAME` runs the whole
+check somewhere else, such as `docker`, and `--executor none` runs it here even
+when the config names one; see [Where checks run](../guide/executors.md).
 
 ## `prodigyqa mcp`
 
@@ -76,5 +88,5 @@ directory (the one with `[tool.prodigyqa]` or `prodigyqa.toml`). Needs
 
 Statuses are `errored`, `failed`, `warned`, `passed` and `skipped`; categories
 are `functional`, `performance`, `accessibility`, `security`, `reliability`,
-`observability`, `visual` and `ai-cost`. A newer `schema_version` than your
-prodigyqa understands is refused with "Upgrade prodigyqa".
+`observability`, `visual`, `ai-cost` and `content`. A newer `schema_version`
+than your prodigyqa understands is refused with "Upgrade prodigyqa".

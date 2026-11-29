@@ -75,6 +75,7 @@ class Category(StrEnum):
     OBSERVABILITY = "observability"
     VISUAL = "visual"
     AI_COST = "ai-cost"
+    CONTENT = "content"
 
 
 @dataclass(frozen=True, slots=True)

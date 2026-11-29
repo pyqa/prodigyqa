@@ -6,6 +6,51 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Data comparison: `compare()` and `assert_same()` in `prodigyqa.data` list
+  every difference between CSV, TSV, Excel, JSON and JSON Lines files, or rows
+  in memory, by key or position, with tolerance and ignored columns or paths.
+  `[[tool.prodigyqa.data]]` and `prodigyqa check --compare EXPECTED ACTUAL`
+  add a `data-compare` check per pair. Replaces 1.x `FilesCompare` (ADR 0016).
+- Site crawl: `prodigyqa check URL --crawl`, or `[tool.prodigyqa.crawl]`,
+  checks every page the start page leads to on the same site, then a
+  `broken-links` check (broken links on your site fail, on others warn) and a
+  non-gating `spelling` check in the new `content` category, with the new
+  `crawl` extra. Replaces 1.x `Spider` and `SpellChecker` (ADR 0017).
+- Observability: every page checked gets an `observability` check that warns
+  when the page or its own API returns no request id, or its API calls send no
+  `traceparent` (ADR 0018).
+- AI cost: with `--qa-nfr`, calls tests make to model APIs through httpx or
+  requests are metered (provider, model, tokens; never prompts). The run gets
+  an `ai-cost` check with totals, held to `budget_usd` and `tokens_per_test`
+  in `[tool.prodigyqa.ai]`. Pages that call a model API from the browser fail
+  their own `ai-cost` check (ADR 0018).
+- Selenium backend: `backend = "selenium"`, `--qa-backend selenium` or
+  `prodigyqa check URL --backend selenium` runs the same `ui` tests and NFR
+  checks through Selenium and WebDriver BiDi, on Chrome, Edge or Firefox, on
+  this machine or a Selenium Grid (`[tool.prodigyqa.selenium]`, the new
+  `selenium` extra). Elements wait until they are ready and must match one
+  element, so tests need no explicit waits (ADR 0019).
+- Executors for the CLI: `prodigyqa check --executor NAME`, or
+  `[tool.prodigyqa.executor]`, runs the whole check in a new process
+  (`local`), a fresh container (`docker`, or Podman) or wherever a plugin
+  registers under `prodigyqa.executors`, with the same report and exit codes.
+  `get_executor()` now takes the executor's options (ADR 0020).
+- Visual check: `visual.check("name")` in tests, and every page
+  `prodigyqa check URL` loads once `prodigyqa-baselines/` exists, compares a
+  screenshot with its approved baseline, with masks, a tolerance and the
+  changes drawn in red in the report. It compares like pixelmatch, in numpy,
+  so anti-aliasing doesn't count as a change. `--update-baselines` and
+  `--qa-update-baselines` approve. `compare_images()` replaces 1.x
+  `ImageCompare`. New `visual` extra (ADR 0021).
+
+### Changed
+
+- The observability and AI-cost checks no longer show as skipped and planned.
+- The `visual` check is skipped only until baselines are approved, with how to
+  approve them; `planned_checks()` is gone.
+
 ## [2.0.0] - 2026-11-28
 
 A rewrite as a pytest plugin on Playwright. See the

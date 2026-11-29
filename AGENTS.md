@@ -83,6 +83,9 @@ All of these must pass before you commit. Coverage floor is 90%.
   one that uses the network (the OSV API); tests pass a fake `fetch`.
 - `src/prodigyqa/executor.py`: the `Executor` contract (start, run, collect,
   stop) and `LocalExecutor`, which runs a job in a new process.
+  `src/prodigyqa/container.py`: `DockerExecutor`, registered as `docker`.
+- `src/prodigyqa/visual/`: `compare.py` (the `Comparer` protocol and
+  `PixelmatchComparer`, pixelmatch's algorithm in numpy) and `check.py` (baselines, the `visual` check, URL shots).
 - `src/prodigyqa/report/`: HTML, JSON and JUnit output.
 - `src/prodigyqa/cli.py`, `src/prodigyqa/config.py`.
 - `tests/` unit tests; `tests/browser/` real-browser tests (marked `ui`);

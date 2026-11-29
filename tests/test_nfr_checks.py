@@ -10,7 +10,6 @@ from prodigyqa.nfr.checks import (
     check_performance,
     check_reliability,
     check_security,
-    planned_checks,
 )
 from prodigyqa.nfr.visit import keep_security_headers, redact_url
 from prodigyqa.results import Category, CheckResult, Status
@@ -31,6 +30,7 @@ def visit(**overrides: Any) -> PageVisit:
         "headers": dict(GOOD_HEADERS),
         "timings": {"lcp_ms": 1200.0, "cls": 0.01, "ttfb_ms": 100.0, "load_ms": 900.0},
         "axe": {"violations": [], "passes": [{"id": "image-alt"}]},
+        "request_ids": ["traceresponse"],
     }
     base.update(overrides)
     return PageVisit(**base)
@@ -44,6 +44,8 @@ def test_a_healthy_page_passes_every_check() -> None:
         "accessibility": Status.PASSED,
         "security": Status.PASSED,
         "reliability": Status.PASSED,
+        "observability": Status.PASSED,
+        "ai-cost": Status.PASSED,
     }
     assert all(r.target == "https://example.com/" for r in results)
 
@@ -187,16 +189,6 @@ def test_a_crashing_check_is_reported_not_raised() -> None:
     assert result.status is Status.ERRORED
     assert "KeyError" in result.message
     assert result.name == "broken"
-
-
-def test_planned_checks_are_named_not_hidden() -> None:
-    results = planned_checks("site")
-    assert {r.category for r in results} == {
-        Category.OBSERVABILITY,
-        Category.VISUAL,
-        Category.AI_COST,
-    }
-    assert all(r.status is Status.SKIPPED and not r.gate for r in results)
 
 
 def test_check_page_loads_entry_point_checks(monkeypatch: pytest.MonkeyPatch) -> None:

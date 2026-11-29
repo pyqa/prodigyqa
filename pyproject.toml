@@ -55,13 +55,24 @@ mcp = ["mcp>=2.3"]
 api = ["schemathesis>=4.34"]
 # Reading YAML in the project checks (prodigyqa check --code). Everything else is built in.
 code = ["pyyaml>=6.0.4"]
-all = ["prodigyqa[ui,yaml,excel,mcp,api,code]"]
+# Selenium as the browser backend, locally or on a Selenium Grid (backend = "selenium").
+# axe-playwright-python only supplies the axe-core script for the accessibility check.
+selenium = ["selenium>=4.54", "axe-playwright-python>=0.1.9"]
+# The spelling check when crawling a site (prodigyqa check URL --crawl).
+crawl = ["pyspellchecker>=0.9.1"]
+# Comparing screenshots with approved baselines (the visual check).
+visual = ["pillow>=11", "numpy>=2.1"]
+all = ["prodigyqa[ui,yaml,excel,mcp,api,code,crawl,selenium,visual]"]
 
 [project.scripts]
 prodigyqa = "prodigyqa.cli:main"
 
 [project.entry-points.pytest11]
 prodigyqa = "prodigyqa.plugin"
+
+# Where prodigyqa check runs (--executor NAME). Other packages add their own here.
+[project.entry-points."prodigyqa.executors"]
+docker = "prodigyqa.container:DockerExecutor"
 
 [project.urls]
 Homepage = "https://pyqa.github.io/prodigyqa/"
@@ -79,11 +90,19 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261122",
     "types-openpyxl>=3.1.5.20261122",
-    # So the YAML, Excel, MCP and API tests always run.
+    # So the YAML, Excel, MCP, API and spelling tests always run.
     "pyyaml>=6.0.4",
     "openpyxl>=3.1.5",
     "mcp>=2.3",
     "schemathesis>=4.34",
+    "pyspellchecker>=0.9.1",
+    # So the AI metering tests can drive httpx, which the model SDKs use.
+    "httpx>=0.28.1",
+    # So the Selenium backend's tests always run.
+    "selenium>=4.54",
+    # So the visual check's tests always run.
+    "pillow>=11",
+    "numpy>=2.1",
 ]
 docs = [
     "zensical>=0.1.4",

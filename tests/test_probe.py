@@ -21,6 +21,7 @@ class FakeRequest:
         self.frame = frame
         self.resource_type = "document" if navigation else "script"
         self.failure = failure
+        self.headers: dict[str, str] = {}
         self._navigation = navigation
 
     def is_navigation_request(self) -> bool:
@@ -43,6 +44,7 @@ class FakeResponse:
         self.url = request.url
         self.status = status
         self._headers = headers or {}
+        self.headers = self._headers
 
     def all_headers(self) -> dict[str, str]:
         return self._headers
@@ -179,3 +181,34 @@ def test_axe_can_be_switched_off_or_missing(monkeypatch: pytest.MonkeyPatch) -> 
     visit = PageProbe(FakePage(AXE_RESULT)).collect()  # type: ignore[arg-type]
     assert visit.axe is None
     assert visit.axe_error is None
+
+
+class ApiRequest(FakeRequest):
+    def __init__(self, url: str, headers: dict[str, str] | None = None) -> None:
+        super().__init__(url)
+        self.resource_type = "fetch"
+        self.headers = headers or {}
+
+
+def ApiResponse(request: FakeRequest, headers: dict[str, str]) -> FakeResponse:
+    return FakeResponse(request, 200, headers)
+
+
+def test_records_request_ids_trace_context_and_model_calls() -> None:
+    page = FakePage(AXE_RESULT)
+    probe = PageProbe(page)  # type: ignore[arg-type]
+    document = _load(page)
+    traced = ApiRequest("https://api.shop.example/cart", {"traceparent": "00-abc-def-01"})
+    plain = ApiRequest("https://shop.example/items")
+    page.emit("request", traced)
+    page.emit("request", plain)
+    page.emit("request", ApiRequest("https://tracker.example/collect"))
+    page.emit("request", ApiRequest("https://api.openai.com/v1/responses"))
+    page.emit("response", ApiResponse(traced, {"X-Request-ID": "r1"}))
+    page.emit("response", ApiResponse(plain, {}))
+    headers = {"traceresponse": "00-abc-def-01", "Set-Cookie": "sid=abc"}
+    visit = probe.collect(FakeResponse(document, 200, headers))  # type: ignore[arg-type]
+    assert visit.request_ids == ["traceresponse"]
+    assert (visit.api_calls, visit.traced_calls, visit.identified_calls) == (2, 1, 1)
+    assert visit.ai_calls == {"api.openai.com": 1}
+    assert "00-abc" not in str(visit.to_dict())  # names only, never values

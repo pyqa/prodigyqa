@@ -11,14 +11,17 @@ from typing import Any
 import pytest
 
 from prodigyqa import executor as executor_module
+from prodigyqa.container import DockerExecutor
 from prodigyqa.executor import (
     ENTRY_POINT_GROUP,
     Executor,
+    ExecutorError,
     Job,
     LocalExecutor,
     Outcome,
     command_for,
     execute,
+    executor_names,
     get_executor,
 )
 from prodigyqa.results import Run, Status
@@ -156,3 +159,16 @@ def test_executors_are_found_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
         get_executor("broken")
     with pytest.raises(LookupError, match="Installed executors: broken, local, recording"):
         get_executor("kubernetes")
+
+
+def test_options_reach_the_executor_and_wrong_ones_say_so() -> None:
+    assert get_executor("local", python="py3").python == "py3"  # type: ignore[attr-defined]
+    with pytest.raises(ExecutorError, match="can't take those options"):
+        get_executor("local", image="python:3.12")
+    assert {"docker", "local"} <= set(executor_names())
+    assert isinstance(get_executor("docker", image="python:3.12"), DockerExecutor)
+
+
+def test_check_commands_can_put_the_report_elsewhere() -> None:
+    job = Job("check", ("--code",), report_dir=Path("C:/r"))
+    assert command_for(job, "python", report="r")[-2:] == ["--report", "r"]

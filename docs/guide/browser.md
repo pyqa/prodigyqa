@@ -45,3 +45,8 @@ pytest --tracing retain-on-failure   # open the trace with: playwright show-trac
 ```
 
 `ui.page` is the plain Playwright `Page` whenever you need more.
+
+## On Selenium
+
+Set `backend = "selenium"` to run the same tests through Selenium, on this
+machine or on a Selenium Grid. See [Selenium and Grids](selenium.md).

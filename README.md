@@ -44,12 +44,27 @@ problem. Nothing else to configure.
   doesn't parse, containers without limits or probes, migrations that drop
   data, staging config pointing at production, committed keys and locked
   dependencies with known vulnerabilities.
+- **How pages look, and what they say.** Approve a page's look once with
+  `--update-baselines`, and every later run compares a screenshot with it,
+  with the changes drawn in red. `--crawl` checks every page a site links to,
+  then its broken links and spelling.
+- **Request ids and model spend.** Every page is checked for a request id and
+  trace context, so a failure can be found in your logs. Calls your tests make
+  to model APIs are metered and held to a budget.
+- **Data, compared.** `prodigyqa check --compare golden.csv out.csv`, or
+  `assert_same()` in a test, lists every difference between CSV, Excel and
+  JSON files, by key, with tolerances.
 - **A pytest plugin, not a new runner.** Install it and every test outcome
   lands in the same report. Add `--qa-nfr` and every page your tests open is
   checked too.
-- **Readable browser tests on Playwright.** `ui.find(role="button",
+- **Readable browser tests on Playwright or Selenium.** `ui.find(role="button",
   name="Sign in")`, or name elements once in a locator file and write
-  `ui["login.submit"]`.
+  `ui["login.submit"]`. Every action waits for its element, so there are no
+  waits to write. `backend = "selenium"` runs the same tests on a Selenium
+  Grid.
+- **Run anywhere.** `--executor docker` runs the whole check in a fresh
+  container from your image, so every machine gets the same pixels; plugins
+  add other places, like a Kubernetes cluster.
 - **Honest results.** What can't be measured is shown as skipped with the
   reason, never as passed.
 - **Your coding agent checks its own work.** Add `prodigyqa mcp` to Claude
@@ -72,8 +87,9 @@ prodigyqa check --tests examples/ui
 ## Documentation
 
 - [Quickstart](docs/quickstart.md)
-- [Guides](docs/guide/nfr-check.md): the NFR check, browser tests, MCP
-  servers, coding agents, locator files, reports and configuration
+- [Guides](docs/guide/nfr-check.md): the NFR check, browser tests, Selenium,
+  MCP servers, APIs, project files, data, crawling, visual checks, AI cost,
+  where checks run, coding agents, locator files, reports and configuration
 - [CLI and results reference](docs/reference/cli.md)
 - [Why it works this way](docs/adr/README.md): architecture decision records
 
