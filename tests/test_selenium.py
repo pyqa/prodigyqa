@@ -532,9 +532,10 @@ def test_start_driver_turns_on_bidi_for_each_browser(started: list[Started]) -> 
 def test_start_driver_on_a_grid_reads_secrets_from_the_environment(
     started: list[Started], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GRID_KEY", "s3cret")
+    value = "from-the-environment"
+    monkeypatch.setenv("GRID_KEY", value)
     start_driver(SeleniumConfig(remote_url="https://me:${GRID_KEY}@grid.example/wd/hub"))
-    assert started[0].executor == "https://me:s3cret@grid.example/wd/hub"
+    assert started[0].executor == f"https://me:{value}@grid.example/wd/hub"
     monkeypatch.delenv("GRID_KEY")
     with pytest.raises(ElementError, match=r"uses \$\{GRID_KEY\}, which your environment"):
         start_driver(SeleniumConfig(remote_url="https://${GRID_KEY}@grid.example"))
