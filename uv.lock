@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -1800,7 +1800,7 @@ provides-extras = ["ui", "yaml", "excel", "mcp", "api", "code", "selenium", "cra
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "coverage", extras = ["toml"], specifier = ">=7.12" },
+    { name = "coverage", extras = ["toml"], specifier = ">=7.17.5" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "mcp", specifier = ">=2.3" },
     { name = "mypy", specifier = ">=2.4" },
