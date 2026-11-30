@@ -23,6 +23,7 @@ checks, one report that opens on what needs your attention, and one exit code
 for CI. Add `--tests tests/` and every page your tests open is checked too.
 
 - New here? Start with the [quickstart](quickstart.md).
+- Learning by example? Run the [examples](examples.md).
 - Want the details? Read [the NFR check](guide/nfr-check.md).
 - Writing browser tests? See [browser tests](guide/browser.md),
   [Selenium and Grids](guide/selenium.md) and [locator files](guide/locators.md).

@@ -10,6 +10,13 @@ Selenium, with accessibility (WCAG 2.2, axe-core), Core Web Vitals, security
 header, API contract (OpenAPI), visual regression and MCP server checks in one
 report.
 
+[Quickstart](https://pyqa.github.io/prodigyqa/quickstart/) ·
+[Guides](https://pyqa.github.io/prodigyqa/guide/nfr-check/) ·
+[Examples](https://pyqa.github.io/prodigyqa/examples/) ·
+[CLI reference](https://pyqa.github.io/prodigyqa/reference/cli/) ·
+[Coding agents](https://pyqa.github.io/prodigyqa/guide/agents/) ·
+[Changelog](https://github.com/pyqa/prodigyqa/blob/master/CHANGELOG.md)
+
 **Check every non-functional requirement in one go.** One command loads your
 pages, runs your tests, and tells you what to fix: performance,
 accessibility, security and reliability, in one report with one exit code.
@@ -82,10 +89,30 @@ problem. Nothing else to configure.
 - **Built for agents too.** `--json` prints the results; [AGENTS.md](https://github.com/pyqa/prodigyqa/blob/master/AGENTS.md)
   and [llms.txt](https://pyqa.github.io/prodigyqa/llms.txt) tell coding agents how to use and change it.
 
+## How is it different from plain pytest with Playwright or Selenium?
+
+prodigyqa is a pytest plugin, so you keep pytest, its fixtures, `pytest-xdist`
+and `pytest-playwright`. On top of them it adds:
+
+- **One test, two browser engines.** The same `ui` test runs on Playwright or,
+  with `backend = "selenium"`, on Selenium and a Selenium Grid, using the
+  same role, label and text locators and the same automatic waits.
+- **Non-functional checks for free.** With `--qa-nfr`, every page your tests
+  open is also checked for accessibility, Core Web Vitals, security headers
+  and page errors. You write no extra test.
+- **Everything in one report.** UI tests, API tests checked against your
+  OpenAPI spec, MCP servers, visual baselines, data files and the project's
+  own config land in one HTML report, `results.json` and JUnit XML, with one
+  exit code and a fix next to every problem.
+- **Honest results.** A check that couldn't be measured shows as skipped, with
+  the reason, never as passed.
+- **Built for coding agents.** `prodigyqa mcp` lets Claude Code, Cursor or VS
+  Code run your tests and read what failed.
+
 ## Five-minute start
 
 Read the [quickstart](https://pyqa.github.io/prodigyqa/quickstart/), or run the
-[examples](https://github.com/pyqa/prodigyqa/blob/master/examples/README.md):
+[examples](https://pyqa.github.io/prodigyqa/examples/):
 
 ```bash
 pytest examples --qa-report=prodigyqa-report

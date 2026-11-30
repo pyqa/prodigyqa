@@ -7,6 +7,7 @@ It also tests MCP servers: `prodigyqa check --mcp "uv run python server.py"` (ne
 ## Docs
 
 - [Quickstart](https://pyqa.github.io/prodigyqa/quickstart/): install, check a page, write a browser test, run in CI
+- [Examples](https://pyqa.github.io/prodigyqa/examples/): runnable examples for browser tests, locator files, the NFR check, MCP servers, API fuzzing and project file checks
 - [The NFR check](https://pyqa.github.io/prodigyqa/guide/nfr-check/): what each check fails and warns on, and its limits
 - [Browser tests](https://pyqa.github.io/prodigyqa/guide/browser/): the `ui` fixture and locator strategies
 - [Selenium and Grids](https://pyqa.github.io/prodigyqa/guide/selenium/): `backend = "selenium"`, `[tool.prodigyqa.selenium]`, waits and BiDi

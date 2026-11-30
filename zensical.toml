@@ -13,6 +13,7 @@ site_dir = "site"
 nav = [
   { "Home" = "index.md" },
   { "Quickstart" = "quickstart.md" },
+  { "Examples" = "examples.md" },
   { "Guides" = [
     { "The NFR check" = "guide/nfr-check.md" },
     { "Browser tests" = "guide/browser.md" },
