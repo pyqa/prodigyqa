@@ -63,6 +63,8 @@ All notable changes are recorded here. The format follows
   project for search engines, and the README and package metadata say what
   prodigyqa tests in the words people search for. README links now work on
   PyPI too.
+- The README has quick links, a section on how prodigyqa differs from plain
+  pytest with Playwright or Selenium, and the docs site has an examples page.
 
 ## [2.0.0] - 2026-11-28
 
