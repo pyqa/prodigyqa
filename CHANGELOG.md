@@ -8,6 +8,12 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Downloads and files: `ui.download(element)` catches the file a click
+  downloads, on Playwright and on Selenium (locally or on a Grid), and returns
+  a `File`. `prodigyqa.files.File` checks any file by its real type (an error
+  page saved as `report.pdf` fails with the reason), size, name, PDF pages and
+  text, Excel and text-file content, and zip entries. `File` is path-like, so
+  `assert_same()` compares downloads. The new `pdf` extra adds pypdf (ADR 0023).
 - API tests: the `api` fixture is an httpx client for hand-written API tests,
   using the `[tool.prodigyqa.api]` settings (`base_url` or an in-process WSGI
   or ASGI `app`, `${NAME}` headers). Every response is checked against the

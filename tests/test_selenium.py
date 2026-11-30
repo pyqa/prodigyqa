@@ -816,7 +816,7 @@ STARTED = []
 def fake_browser(monkeypatch, request):
     kind = BiDiDriver if request.config.getoption("--bidi", default=True) else Driver
 
-    def start(settings):
+    def start(settings, downloads=None):
         STARTED.append(settings.browser)
         return kind(settings)
 
@@ -1048,3 +1048,15 @@ def test_check_urls_runs_in_a_thread_of_its_own_inside_an_asyncio_loop(
     assert "security" in asyncio.run(inside_a_loop())
     assert started_in[0] is not threading.main_thread()
     assert driver.quit_called
+
+
+def test_start_driver_saves_downloads_in_the_folder_it_is_given(
+    started: list[Started], tmp_path: Path
+) -> None:
+    start_driver(SeleniumConfig(), downloads=tmp_path / "local")
+    prefs = started[0].options.experimental_options["prefs"]
+    assert prefs["download.default_directory"] == str(tmp_path / "local")
+    assert (tmp_path / "local").is_dir()
+    start_driver(SeleniumConfig(remote_url="https://grid.example/wd/hub"), downloads=tmp_path / "g")
+    assert started[1].options.enable_downloads is True
+    assert not (tmp_path / "g").exists()  # the Grid keeps them until ui.download() asks

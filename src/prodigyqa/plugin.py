@@ -677,8 +677,9 @@ def ui(request: pytest.FixtureRequest) -> UI | SeleniumUI:
 
     page = request.getfixturevalue("page")
     locators = request.config.stash.get(LOCATORS_KEY, None)
+    downloads = _downloads(request)
     if not nfr_enabled(request.config):
-        return UI(page, locators=locators)
+        return UI(page, locators=locators, downloads=downloads)
 
     from prodigyqa.nfr.probe import PageProbe
 
@@ -687,7 +688,13 @@ def ui(request: pytest.FixtureRequest) -> UI | SeleniumUI:
     def on_visit(_page: Any, response: Any) -> None:
         _record_page(request, probe.collect(response))
 
-    return UI(page, on_visit=on_visit, locators=locators)
+    return UI(page, on_visit=on_visit, locators=locators, downloads=downloads)
+
+
+def _downloads(request: pytest.FixtureRequest) -> Path:
+    """The test's own folder for ``ui.download()``, inside pytest's temporary folder."""
+    tmp_path: Path = request.getfixturevalue("tmp_path")
+    return tmp_path / "downloads"
 
 
 def _record_page(request: pytest.FixtureRequest, visit: Any) -> None:
@@ -709,12 +716,13 @@ def _selenium_ui(request: pytest.FixtureRequest) -> SeleniumUI:
     from prodigyqa.ui.selenium import SeleniumUI, start_driver
 
     settings = request.config.stash.get(CONFIG_KEY, None) or Config()
-    driver = start_driver(settings.selenium)
+    downloads = _downloads(request)
+    driver = start_driver(settings.selenium, downloads=downloads)
     request.addfinalizer(driver.quit)
     locators = request.config.stash.get(LOCATORS_KEY, None)
     timeout = settings.selenium.timeout_s
     if not nfr_enabled(request.config):
-        return SeleniumUI(driver, timeout_s=timeout, locators=locators)
+        return SeleniumUI(driver, timeout_s=timeout, locators=locators, downloads=downloads)
 
     from prodigyqa.nfr.probe import BiDiUnavailableError, SeleniumProbe
 
@@ -726,7 +734,9 @@ def _selenium_ui(request: pytest.FixtureRequest) -> SeleniumUI:
     def on_visit(_driver: Any) -> None:
         _record_page(request, probe.collect())
 
-    return SeleniumUI(driver, timeout_s=timeout, on_visit=on_visit, locators=locators)
+    return SeleniumUI(
+        driver, timeout_s=timeout, on_visit=on_visit, locators=locators, downloads=downloads
+    )
 
 
 _MCP_INSTALL_HINT = "The mcp_server fixture needs the mcp extra: pip install 'prodigyqa[mcp]'"

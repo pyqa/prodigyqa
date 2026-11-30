@@ -62,6 +62,10 @@ problem. Nothing else to configure.
 - **Data, compared.** `prodigyqa check --compare golden.csv out.csv`, or
   `assert_same()` in a test, lists every difference between CSV, Excel and
   JSON files, by key, with tolerances.
+- **Downloads and PDFs, checked by what's inside.** `ui.download(link)` waits
+  for the file on Playwright or Selenium, then `expect_type("pdf")` catches an
+  error page saved as `report.pdf`, and `expect_text("Total 99.50")` reads the
+  PDF.
 - **A pytest plugin, not a new runner.** Install it and every test outcome
   lands in the same report. Add `--qa-nfr` and every page your tests open is
   checked too.

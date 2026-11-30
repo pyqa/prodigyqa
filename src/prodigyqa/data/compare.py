@@ -10,6 +10,7 @@ compared as a tree, with a path such as ``$.items[2].price`` for every change.
 from __future__ import annotations
 
 import math
+import os
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -351,6 +352,13 @@ def _table(
         diff.add(f"{prefix}row {actual.line(index)}", "unexpected row", "extra")
 
 
+def _as_path(source: Source) -> Source:
+    """A path-like object, such as a downloaded :class:`~prodigyqa.files.File`, as a Path."""
+    if isinstance(source, os.PathLike) and not isinstance(source, Path):
+        return Path(os.fspath(source))
+    return source
+
+
 def _name(source: Source, fallback: str) -> str:
     return str(source) if isinstance(source, str | Path) else fallback
 
@@ -405,7 +413,8 @@ def compare(
 
     Args:
         expected: The approved data: a file path, or rows already in memory.
-        actual: The data to check: a file path, or rows already in memory.
+        actual: The data to check: a file path (or a downloaded ``File``), or rows
+            already in memory.
         key: Column(s) that identify a row. Rows are then matched by key, so
             their order doesn't matter. Also matches JSON list items by field.
         ignore: Columns or JSON keys to leave out, like ``"updated_at"``, or
@@ -423,6 +432,7 @@ def compare(
             assert diff.same, diff.report()
     """
     keys = (key,) if isinstance(key, str) else tuple(key)
+    expected, actual = _as_path(expected), _as_path(actual)
     diff = DataDiff(_name(expected, "expected data"), _name(actual, "actual data"))
     rules = _Ignore(ignore)
     if _is_table_file(expected) or _is_table_file(actual):

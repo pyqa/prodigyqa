@@ -1711,6 +1711,7 @@ all = [
     { name = "openpyxl" },
     { name = "pillow" },
     { name = "playwright" },
+    { name = "pypdf" },
     { name = "pyspellchecker" },
     { name = "pytest-playwright" },
     { name = "pyyaml" },
@@ -1733,6 +1734,9 @@ excel = [
 ]
 mcp = [
     { name = "mcp" },
+]
+pdf = [
+    { name = "pypdf" },
 ]
 selenium = [
     { name = "axe-playwright-python" },
@@ -1762,6 +1766,7 @@ dev = [
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "openpyxl" },
     { name = "pillow" },
+    { name = "pypdf" },
     { name = "pyspellchecker" },
     { name = "pytest" },
     { name = "pytest-xdist" },
@@ -1787,7 +1792,8 @@ requires-dist = [
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1.5" },
     { name = "pillow", marker = "extra == 'visual'", specifier = ">=11" },
     { name = "playwright", marker = "extra == 'ui'", specifier = ">=1.65" },
-    { name = "prodigyqa", extras = ["ui", "yaml", "excel", "mcp", "api", "code", "crawl", "selenium", "visual"], marker = "extra == 'all'" },
+    { name = "prodigyqa", extras = ["ui", "yaml", "excel", "mcp", "api", "code", "crawl", "selenium", "visual", "pdf"], marker = "extra == 'all'" },
+    { name = "pypdf", marker = "extra == 'pdf'", specifier = ">=6.4" },
     { name = "pyspellchecker", marker = "extra == 'crawl'", specifier = ">=0.9.1" },
     { name = "pytest", specifier = ">=8.4" },
     { name = "pytest-playwright", marker = "extra == 'ui'", specifier = ">=0.10" },
@@ -1796,7 +1802,7 @@ requires-dist = [
     { name = "schemathesis", marker = "extra == 'api'", specifier = ">=4.34" },
     { name = "selenium", marker = "extra == 'selenium'", specifier = ">=4.54" },
 ]
-provides-extras = ["ui", "yaml", "excel", "mcp", "api", "code", "selenium", "crawl", "visual", "all"]
+provides-extras = ["ui", "yaml", "excel", "mcp", "api", "code", "selenium", "crawl", "visual", "pdf", "all"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1807,6 +1813,7 @@ dev = [
     { name = "numpy", specifier = ">=2.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pillow", specifier = ">=11" },
+    { name = "pypdf", specifier = ">=6.4" },
     { name = "pyspellchecker", specifier = ">=0.9.1" },
     { name = "pytest", specifier = ">=9.2" },
     { name = "pytest-xdist", specifier = ">=3.8" },
@@ -2036,6 +2043,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/fc/68/6da10ec6620ea74b621437f2d20df2e96f1c44dc3976c7136de4ebd0cc68/pymdown_extensions-13.1.2.tar.gz", hash = "sha256:724701395585d027fb18a6ad3377636570bac4f2917ed809f06cbc811d7e60bb", size = 902399, upload-time = "2026-11-20T18:44:39.775Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d4/4d/bef5fe206736149372215c13663d95eb13a377dca8bf95d4043afe088322/pymdown_extensions-13.1.2-py3-none-any.whl", hash = "sha256:20eec6babdadcdb47b5a91b3e69ff9f846d506e887125dcb027518c47d412693", size = 286286, upload-time = "2026-11-20T18:44:38.081Z" },
+]
+
+[[package]]
+name = "pypdf"
+version = "7.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/89/7b/5dff016bef001c3556c5fdd7645ec80251b78bb496b049d2ab9ec497b087/pypdf-7.2.0.tar.gz", hash = "sha256:b2c637b6f0be3def1f762fd8be20118736bafdffc75badab80db003d7a9ed110", size = 7253070, upload-time = "2026-11-26T15:38:53.825Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9d/b5/36b52010264f40f35fcd469f62586c0d88753c16682f2e156c42347f884b/pypdf-7.2.0-py3-none-any.whl", hash = "sha256:5edb9b033dd55cecead9303370e6854c1a3b979669bde1c46024cde0228405b1", size = 428449, upload-time = "2026-11-26T15:38:52.262Z" },
 ]
 
 [[package]]
