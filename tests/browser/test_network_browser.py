@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import faulthandler
+import logging
 import os
 from collections.abc import Iterator
 from typing import Any
@@ -36,7 +37,9 @@ def page_ui(request: pytest.FixtureRequest) -> Iterator[Any]:
     from tests.browser.test_selenium_browser import _need_chrome
 
     _need_chrome()
+    request.getfixturevalue("caplog").set_level(logging.DEBUG, logger="selenium")
     driver = start_driver(SeleniumConfig())
+    driver.set_page_load_timeout(15)
     try:
         yield SeleniumUI(driver, timeout_s=10)
     finally:
