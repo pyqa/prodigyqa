@@ -609,7 +609,13 @@ def test_a_failed_sign_in_fails_the_rest_fast(pytester: pytest.Pytester) -> None
 
 
 FAKE_PLAYWRIGHT = """
+import sys
+import types
+
 import pytest
+
+# The ui fixture only checks that pytest-playwright is installed; it may not be.
+sys.modules.setdefault("pytest_playwright", types.ModuleType("pytest_playwright"))
 
 from prodigyqa.auth import sign_in
 

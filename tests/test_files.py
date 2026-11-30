@@ -3,6 +3,8 @@ from __future__ import annotations
 import builtins
 import json
 import re
+import sys
+import types
 import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -412,6 +414,18 @@ def test_wait_for_new_times_out_when_the_download_never_finishes() -> None:
 
 
 # Playwright downloads, with a stand-in page
+
+
+@pytest.fixture(autouse=True)
+def playwright_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stand in for Playwright's errors where the browser extra isn't installed."""
+    try:
+        import playwright.sync_api  # noqa: F401
+    except ImportError:
+        api = types.ModuleType("playwright.sync_api")
+        api.TimeoutError = type("TimeoutError", (Exception,), {})  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "playwright", types.ModuleType("playwright"))
+        monkeypatch.setitem(sys.modules, "playwright.sync_api", api)
 
 
 class _Download:
