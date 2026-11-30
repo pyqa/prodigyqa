@@ -25,11 +25,11 @@ until the test ends, without reaching the site:
 
 ```python
 ui.network.fake("/api/items", json=[{"id": 1, "name": "Pen"}])  # any data you need
-ui.network.fake("/api/cart", status=500)                       # a server error
-ui.network.fake("**/recommendations*", delay=5)               # a slow call
-ui.network.fake("/api/pay", fail=True)                        # a dropped connection
-ui.network.fake("/api/items", method="POST", status=201)      # only POSTs
-ui.network.fake("/api/token", status=401, times=1)            # just the first call
+ui.network.fake("/api/cart", status=500)  # a server error
+ui.network.fake("**/recommendations*", delay=5)  # a slow call
+ui.network.fake("/api/pay", fail=True)  # a dropped connection
+ui.network.fake("/api/items", method="POST", status=201)  # only POSTs
+ui.network.fake("/api/token", status=401, times=1)  # just the first call
 ```
 
 `json=` sends JSON, `body=` sends text or bytes, and `headers=` adds headers.
@@ -59,7 +59,7 @@ Every call the page makes is recorded from the first time a test uses
 def test_the_page_loads_without_errors_or_tracking(ui):
     network = ui.network
     ui.open("https://shop.example/")
-    assert network.failed() == []          # no failed or 4xx/5xx calls
+    assert network.failed() == []  # no failed or 4xx/5xx calls
     assert network.calls("/api/track") == []
 ```
 
