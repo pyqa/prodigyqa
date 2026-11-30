@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import faulthandler
+import os
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,14 +14,15 @@ from prodigyqa.ui.selenium import SeleniumUI
 
 
 @pytest.fixture(autouse=True)
-def _no_hang() -> Iterator[None]:
-    """A test stuck in the browser dumps every thread's stack and ends the run."""
-    folder = Path("test-results")
-    folder.mkdir(exist_ok=True)
-    with (folder / "hang-stacks.txt").open("w") as out:
-        faulthandler.dump_traceback_later(60, exit=True, file=out)
-        yield
-        faulthandler.cancel_dump_traceback_later()
+def _no_hang(request: pytest.FixtureRequest) -> Iterator[None]:
+    """A test stuck in the browser prints every thread's stack and ends the run."""
+    capture = request.config.pluginmanager.getplugin("capturemanager")
+    with capture.global_and_fixture_disabled():
+        stderr = os.dup(2)
+    faulthandler.dump_traceback_later(60, exit=True, file=stderr)
+    yield
+    faulthandler.cancel_dump_traceback_later()
+    os.close(stderr)
 
 
 @pytest.fixture(params=["playwright", "selenium"])
