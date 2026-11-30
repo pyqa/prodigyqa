@@ -3,9 +3,9 @@ name: Docs
 on:
   push:
     branches: [master]
-    paths: ["docs/**", "zensical.toml", "pyproject.toml", "uv.lock", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "overrides/**", "zensical.toml", "pyproject.toml", "uv.lock", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["docs/**", "zensical.toml", "pyproject.toml", "uv.lock", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "overrides/**", "zensical.toml", "pyproject.toml", "uv.lock", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:

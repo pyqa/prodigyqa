@@ -1,3 +1,8 @@
+---
+title: "Migrating from prodigyqa 1.x to 2.0"
+description: "What replaced what in prodigyqa 2.0: the 1.x Selenium BrowserActions, ApiTester, image and file compare, Spider and SpellChecker, and the same test before and after."
+---
+
 # Migrating from prodigyqa 1.x
 
 prodigyqa 2.0 is a rewrite (see [ADR 0002](adr/0002-rewrite-as-2-0.md)). It keeps

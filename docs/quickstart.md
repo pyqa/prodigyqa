@@ -1,3 +1,8 @@
+---
+title: "Quickstart: test a website with Python in 5 minutes"
+description: "Install prodigyqa, check a page for accessibility, Core Web Vitals and security headers, write a pytest browser test and run it in CI, in five minutes."
+---
+
 # Quickstart: five minutes
 
 ## 1. Install (1 minute)

@@ -1,3 +1,8 @@
+---
+title: "Testing MCP servers"
+description: "Test a Model Context Protocol server from Python: pin its tool contract, check spec conformance, run scenarios, measure latency and scan for tool poisoning."
+---
+
 # Testing MCP servers
 
 One command checks an MCP server's contract, protocol conformance, behaviour,

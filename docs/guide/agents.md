@@ -1,3 +1,8 @@
+---
+title: "Testing with coding agents over MCP"
+description: "Let Claude Code, Cursor or VS Code run your tests and every NFR check through the prodigyqa MCP server, then read what failed in the same report."
+---
+
 # Coding agents
 
 `prodigyqa mcp` lets a coding agent run your tests and every NFR check, and

@@ -1,3 +1,8 @@
+---
+title: "Selenium tests in Python, locally or on a Grid"
+description: "Run the same pytest browser tests on Selenium WebDriver, locally or on a Selenium Grid or device cloud, with automatic waits and WebDriver BiDi."
+---
+
 # Selenium and Grids
 
 The `ui` fixture can drive the browser with Selenium instead of Playwright:

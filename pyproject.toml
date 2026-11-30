@@ -1,7 +1,7 @@
 [project]
 name = "prodigyqa"
 version = "2.0.0"
-description = "One pytest run, one verdict: UI tests plus every non-functional check (accessibility, performance, security, reliability) in a single report."
+description = "Python test framework and pytest plugin: browser tests on Playwright or Selenium, plus accessibility, Core Web Vitals, security, API contract, visual regression and MCP checks in one report."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -10,18 +10,36 @@ authors = [{ name = "Revant" }]
 maintainers = [{ name = "Revant" }]
 keywords = [
     "testing",
+    "test-automation",
+    "test-framework",
     "pytest",
+    "pytest-plugin",
     "playwright",
+    "selenium",
+    "selenium-grid",
+    "browser-testing",
+    "ui-testing",
+    "e2e-testing",
     "accessibility",
+    "wcag",
+    "axe-core",
     "web-performance",
+    "core-web-vitals",
     "security-headers",
+    "api-testing",
+    "openapi",
+    "contract-testing",
+    "visual-regression",
+    "mcp",
     "nfr",
     "quality-gate",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
+    "Environment :: Console",
     "Framework :: Pytest",
     "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",

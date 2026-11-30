@@ -1,3 +1,8 @@
+---
+title: "Checking config, containers and dependencies"
+description: "Check a project's files with no app running: config syntax, Kubernetes and Dockerfile risks, destructive migrations, committed keys and vulnerable dependencies."
+---
+
 # Checking the project's files
 
 Most incidents start in a file, not in the code you tested: a config value

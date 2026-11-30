@@ -1,3 +1,8 @@
+---
+title: "Comparing CSV, Excel and JSON data in tests"
+description: "Compare CSV, Excel and JSON files in Python tests with assert_same(): every difference by key, row and column, with tolerances and ignored columns."
+---
+
 # Comparing data
 
 Reports, exports and API responses go wrong quietly: a column renamed, a

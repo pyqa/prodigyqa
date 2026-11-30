@@ -1,3 +1,8 @@
+---
+title: "Running checks in Docker and other executors"
+description: "Run prodigyqa checks in a fresh Docker container so every machine renders the same pixels, or plug in an executor of your own."
+---
+
 # Where checks run
 
 `prodigyqa check` runs in your terminal's process unless you say otherwise.

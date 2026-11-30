@@ -1,3 +1,8 @@
+---
+title: "CLI and results.json reference"
+description: "Every prodigyqa check option, the exit codes and the results.json schema for scripts, CI and coding agents."
+---
+
 # CLI and results reference
 
 ## `prodigyqa check`

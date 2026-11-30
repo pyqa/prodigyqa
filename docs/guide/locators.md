@@ -1,3 +1,8 @@
+---
+title: "Locator files for browser tests"
+description: "Name page elements once in a TOML, JSON, YAML, CSV or Excel locator file and use the names in Playwright or Selenium tests, so a changed page means one edit."
+---
+
 # Locator files
 
 Name each element once, in a file, and use the name in tests. A changed page

@@ -1,3 +1,8 @@
+---
+title: "Architecture decision records"
+description: "Why prodigyqa 2.0 is built the way it is: the architecture decision records behind its pytest plugin, Playwright and Selenium backends and checks."
+---
+
 # Architecture decision records
 
 Each big choice in prodigyqa 2.0 is written down as a short record, so that
