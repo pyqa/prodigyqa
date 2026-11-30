@@ -14,6 +14,12 @@ All notable changes are recorded here. The format follows
   page saved as `report.pdf` fails with the reason), size, name, PDF pages and
   text, Excel and text-file content, and zip entries. `File` is path-like, so
   `assert_same()` compares downloads. The new `pdf` extra adds pypdf (ADR 0023).
+- Signing in: `@sign_in("admin")` registers how to sign in, and tests marked
+  `@pytest.mark.signed_in("admin")` start signed in from a session saved once
+  per run and shared by every pytest-xdist worker, on Playwright (storage state
+  with IndexedDB) and Selenium (cookies and local storage through BiDi).
+  `totp("ENV_NAME")` types TOTP two-step codes from a secret in the environment
+  (ADR 0024).
 - API tests: the `api` fixture is an httpx client for hand-written API tests,
   using the `[tool.prodigyqa.api]` settings (`base_url` or an in-process WSGI
   or ASGI `app`, `${NAME}` headers). Every response is checked against the

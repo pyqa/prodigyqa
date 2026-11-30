@@ -12,6 +12,7 @@ It also tests MCP servers: `prodigyqa check --mcp "uv run python server.py"` (ne
 - [Selenium and Grids](https://pyqa.github.io/prodigyqa/guide/selenium/): `backend = "selenium"`, `[tool.prodigyqa.selenium]`, waits and BiDi
 - [Data](https://pyqa.github.io/prodigyqa/guide/data/): `assert_same()`, `--compare` and `[[tool.prodigyqa.data]]`
 - [Downloads and files](https://pyqa.github.io/prodigyqa/guide/files/): `ui.download()`, `File` checks (real type, size, PDF and Excel text, zip contents) and comparing exports
+- [Signing in](https://pyqa.github.io/prodigyqa/guide/sign-in/): `@sign_in` and `@pytest.mark.signed_in` sign in once per run across xdist workers; `totp()` types two-step codes from a secret in the environment
 - [Crawling a site](https://pyqa.github.io/prodigyqa/guide/crawl/): `--crawl`, `broken-links`, `spelling` and `[tool.prodigyqa.crawl]`
 - [Visual checks](https://pyqa.github.io/prodigyqa/guide/visual/): baselines, the `visual` fixture, masks, tolerance and `compare_images()`
 - [AI cost](https://pyqa.github.io/prodigyqa/guide/ai-cost/): metering model calls and `[tool.prodigyqa.ai]` budgets

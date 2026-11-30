@@ -66,6 +66,9 @@ problem. Nothing else to configure.
   for the file on Playwright or Selenium, then `expect_type("pdf")` catches an
   error page saved as `report.pdf`, and `expect_text("Total 99.50")` reads the
   PDF.
+- **Sign in once per run.** Write the sign-in once with `@sign_in("admin")`,
+  mark tests `@pytest.mark.signed_in("admin")`, and they start signed in, even
+  across parallel workers. `totp("ADMIN_TOTP_SECRET")` types two-step codes.
 - **A pytest plugin, not a new runner.** Install it and every test outcome
   lands in the same report. Add `--qa-nfr` and every page your tests open is
   checked too.

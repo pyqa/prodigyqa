@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
     from _pytest.terminal import TerminalReporter
 
     from prodigyqa.api.client import API
+    from prodigyqa.auth import SignIns
     from prodigyqa.mcp import MCPSession
     from prodigyqa.ui import UI
     from prodigyqa.ui.selenium import SeleniumUI
@@ -54,6 +56,11 @@ LOCATORS_KEY = pytest.StashKey[Locators]()
 
 CONFIG_KEY = pytest.StashKey[Config]()
 """The project's prodigyqa settings, loaded once per session."""
+
+SIGN_INS_KEY = pytest.StashKey["SignIns"]()
+"""The sessions saved by ``@sign_in`` for tests marked ``signed_in``, shared by every worker."""
+
+_SIGNED_IN_FOLDER = "prodigyqa-signed-in"
 
 _PROPERTY = "prodigyqa"
 _UNSET = object()
@@ -199,6 +206,11 @@ def pytest_configure(config: pytest.Config) -> None:
     # pytest 9.2 deprecates. It is not the user's code, so keep it out of their way,
     # including in suites that turn warnings into errors.
     config.addinivalue_line("filterwarnings", _PLAYWRIGHT_BASE_URL_WARNING)
+    config.addinivalue_line(
+        "markers",
+        "signed_in(account): start the ui fixture signed in as account, using the sign-in "
+        "registered with @sign_in(account). It signs in once per run.",
+    )
     try:
         settings = load_config(config.rootpath)
         config.stash[CONFIG_KEY] = settings
@@ -220,6 +232,16 @@ def pytest_configure(config: pytest.Config) -> None:
         meter.install(settings.ai.hosts)
     if not _is_xdist_worker(config):
         config.pluginmanager.register(_Recorder(config, run), "prodigyqa-recorder")
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    """Delete the sessions saved for ``signed_in`` tests, so no sign-in outlives the run."""
+    if _is_xdist_worker(config):
+        return
+    factory = getattr(config, "_tmp_path_factory", None)
+    base = getattr(factory, "_basetemp", None)
+    if base is not None:
+        shutil.rmtree(Path(base, _SIGNED_IN_FOLDER), ignore_errors=True)
 
 
 def _metered(item: pytest.Item) -> Iterator[None]:
@@ -675,9 +697,13 @@ def ui(request: pytest.FixtureRequest) -> UI | SeleniumUI:
 
     from prodigyqa.ui import UI
 
-    page = request.getfixturevalue("page")
     locators = request.config.stash.get(LOCATORS_KEY, None)
     downloads = _downloads(request)
+    account = _signed_in(request)
+    if account is None:
+        page = request.getfixturevalue("page")
+    else:
+        page = _signed_in_page(request, account, locators, downloads)
     if not nfr_enabled(request.config):
         return UI(page, locators=locators, downloads=downloads)
 
@@ -695,6 +721,85 @@ def _downloads(request: pytest.FixtureRequest) -> Path:
     """The test's own folder for ``ui.download()``, inside pytest's temporary folder."""
     tmp_path: Path = request.getfixturevalue("tmp_path")
     return tmp_path / "downloads"
+
+
+def _signed_in(request: pytest.FixtureRequest) -> str | None:
+    """The account a test's ``signed_in`` marker names, checked, or None without one."""
+    marker = request.node.get_closest_marker("signed_in")
+    if marker is None:
+        return None
+    account = marker.args[0] if len(marker.args) == 1 else marker.kwargs.get("account")
+    if not isinstance(account, str) or len(marker.args) + len(marker.kwargs) != 1:
+        pytest.fail(
+            "signed_in takes one account name, like @pytest.mark.signed_in('admin').",
+            pytrace=False,
+        )
+    from prodigyqa.auth import SignInError, sign_in_for
+
+    try:
+        sign_in_for(account)
+    except SignInError as exc:
+        pytest.fail(str(exc), pytrace=False)
+    return account
+
+
+def _sign_ins(config: pytest.Config) -> SignIns:
+    """The run's saved sessions, in one folder that every pytest-xdist worker shares."""
+    from prodigyqa.auth import SignIns
+
+    sign_ins = config.stash.get(SIGN_INS_KEY, None)
+    if sign_ins is None:
+        factory: pytest.TempPathFactory = getattr(config, "_tmp_path_factory")  # noqa: B009
+        base = factory.getbasetemp()
+        if _is_xdist_worker(config):
+            base = base.parent  # each worker's folder sits in the controller's
+        sign_ins = SignIns(base / _SIGNED_IN_FOLDER)
+        config.stash[SIGN_INS_KEY] = sign_ins
+    return sign_ins
+
+
+def _signed_in_page(
+    request: pytest.FixtureRequest, account: str, locators: Locators | None, downloads: Path
+) -> Any:
+    """A Playwright page that starts from ``account``'s saved session, signing in if needed."""
+    from prodigyqa.auth import SignInError, playwright_state
+    from prodigyqa.ui import UI
+
+    new_context = request.getfixturevalue("new_context")
+
+    def make() -> dict[str, Any]:
+        return playwright_state(
+            new_context, account, lambda page: UI(page, locators=locators, downloads=downloads)
+        )
+
+    try:
+        state = _sign_ins(request.config).state(account, make)
+    except SignInError as exc:
+        pytest.fail(str(exc), pytrace=False)
+    return new_context(storage_state=state).new_page()
+
+
+def _sign_in_selenium(request: pytest.FixtureRequest, ui: SeleniumUI, account: str) -> None:
+    """Sign a Selenium test in: on ``ui``'s browser the first time, then from the saved session."""
+    from prodigyqa.auth import SignInError, restore_selenium_state, selenium_state, sign_in_for
+
+    driver = ui.driver
+    signed_in_here = False
+
+    def make() -> dict[str, Any]:
+        nonlocal signed_in_here
+        sign_in_for(account)(ui)
+        signed_in_here = True
+        state = selenium_state(driver)
+        driver.get("about:blank")
+        return state
+
+    try:
+        state = _sign_ins(request.config).state(account, make)
+        if not signed_in_here:
+            restore_selenium_state(driver, state)
+    except SignInError as exc:
+        pytest.fail(str(exc), pytrace=False)
 
 
 def _record_page(request: pytest.FixtureRequest, visit: Any) -> None:
@@ -721,6 +826,10 @@ def _selenium_ui(request: pytest.FixtureRequest) -> SeleniumUI:
     request.addfinalizer(driver.quit)
     locators = request.config.stash.get(LOCATORS_KEY, None)
     timeout = settings.selenium.timeout_s
+    account = _signed_in(request)
+    if account is not None:
+        plain = SeleniumUI(driver, timeout_s=timeout, locators=locators, downloads=downloads)
+        _sign_in_selenium(request, plain, account)
     if not nfr_enabled(request.config):
         return SeleniumUI(driver, timeout_s=timeout, locators=locators, downloads=downloads)
 

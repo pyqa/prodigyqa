@@ -30,6 +30,7 @@ for CI. Add `--tests tests/` and every page your tests open is checked too.
   [crawling a site](guide/crawl.md).
 - Comparing data files or checking downloads? See [data](guide/data.md) and
   [downloads and files](guide/files.md).
+- Tests that need an account? See [signing in](guide/sign-in.md).
 - Want every run in the same container? See [where checks run](guide/executors.md).
 - Coming from 1.x? Read the [migration guide](migration.md).
 - Using a coding agent? Point it at [llms.txt](llms.txt) and the repository's
