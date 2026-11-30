@@ -581,6 +581,20 @@ class SeleniumNetwork(Network):
         if seconds:
             time.sleep(seconds)
 
+    def _open(self, url: str) -> bool:
+        """Go to ``url`` through BiDi while calls are held for the fakes; False otherwise.
+
+        ChromeDriver runs a classic navigation and the BiDi commands that release a held
+        request one after the other, so a classic ``get`` would wait forever for a page
+        whose own request is held.
+        """
+        if not self._routing:
+            return False
+        self._driver.browsing_context.navigate(
+            context=self._driver.current_window_handle, url=url, wait="complete"
+        )
+        return True
+
     def _call(self, event: Any, status: int | None, error: str | None) -> Call | None:
         from prodigyqa.nfr.probe import _field, bidi_resource_type
 

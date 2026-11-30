@@ -855,7 +855,8 @@ class SeleniumUI:
 
     def open(self, url: str) -> None:
         """Go to ``url`` and wait for it to load, then run the NFR checks when they're on."""
-        self._driver.get(url)
+        if self._network is None or not self._network._open(url):
+            self._driver.get(url)
         if self._on_visit is not None:
             self._on_visit(self._driver)
 

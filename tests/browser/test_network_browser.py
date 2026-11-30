@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import faulthandler
-import logging
-import os
 from collections.abc import Iterator
 from typing import Any
 
@@ -12,18 +9,6 @@ import pytest
 
 from prodigyqa.ui import UI
 from prodigyqa.ui.selenium import SeleniumUI
-
-
-@pytest.fixture(autouse=True)
-def _no_hang(request: pytest.FixtureRequest) -> Iterator[None]:
-    """A test stuck in the browser prints every thread's stack and ends the run."""
-    capture = request.config.pluginmanager.getplugin("capturemanager")
-    with capture.global_and_fixture_disabled():
-        stderr = os.dup(2)
-    faulthandler.dump_traceback_later(60, exit=True, file=stderr)
-    yield
-    faulthandler.cancel_dump_traceback_later()
-    os.close(stderr)
 
 
 @pytest.fixture(params=["playwright", "selenium"])
@@ -37,9 +22,7 @@ def page_ui(request: pytest.FixtureRequest) -> Iterator[Any]:
     from tests.browser.test_selenium_browser import _need_chrome
 
     _need_chrome()
-    request.getfixturevalue("caplog").set_level(logging.DEBUG, logger="selenium")
     driver = start_driver(SeleniumConfig())
-    driver.set_page_load_timeout(15)
     try:
         yield SeleniumUI(driver, timeout_s=10)
     finally:

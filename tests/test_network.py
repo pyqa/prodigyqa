@@ -401,9 +401,23 @@ class BiDiNetwork:
         return "request-handler-1"
 
 
+class BiDiContexts:
+    def __init__(self) -> None:
+        self.navigated: list[dict[str, Any]] = []
+
+    def navigate(self, **kwargs: Any) -> None:
+        self.navigated.append(kwargs)
+
+
 class BiDiDriver:
     def __init__(self) -> None:
         self.network = BiDiNetwork()
+        self.browsing_context = BiDiContexts()
+        self.current_window_handle = "tab-1"
+        self.got: list[str] = []
+
+    def get(self, url: str) -> None:
+        self.got.append(url)
 
 
 @pytest.fixture
@@ -510,3 +524,18 @@ def test_selenium_waits_by_sleeping(slept: list[float]) -> None:
     network._pump(0)
     network._pump(0.05)
     assert slept == [0.05]
+
+
+def test_selenium_opens_pages_through_bidi_once_it_fakes_calls() -> None:
+    driver = BiDiDriver()
+    ui = SeleniumUI(driver)  # type: ignore[arg-type]
+    ui.open("https://x.example/")
+    _ = ui.network
+    ui.open("https://x.example/watched")
+    assert driver.got == ["https://x.example/", "https://x.example/watched"]
+    ui.network.fake("/api/items")
+    ui.open("https://x.example/items")
+    assert driver.got == ["https://x.example/", "https://x.example/watched"]
+    assert driver.browsing_context.navigated == [
+        {"context": "tab-1", "url": "https://x.example/items", "wait": "complete"}
+    ]
