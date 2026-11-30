@@ -35,6 +35,7 @@ they change it.
 | [0022](0022-api-fixture.md) | Hand-written API tests on httpx, checked against the spec | Accepted |
 | [0023](0023-file-checks.md) | Check downloads by their content, and read PDFs with pypdf | Accepted |
 | [0024](0024-sign-in-once.md) | Sign in once per run, shared by every worker, with TOTP in the standard library | Accepted |
+| [0025](0025-network-fakes.md) | Fake and watch network calls with each backend's own interception | Accepted |
 
 ## Writing a new record
 

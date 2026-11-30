@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
     from prodigyqa.files import File
     from prodigyqa.ui.downloads import Trigger
+    from prodigyqa.ui.network import SeleniumNetwork
 
 __all__ = [
     "INSTALL_HINT",
@@ -821,6 +822,7 @@ class SeleniumUI:
         self._on_visit = on_visit
         self._locators: Mapping[str, LocatorSpec] = locators if locators is not None else Locators()
         self._downloads = downloads
+        self._network: SeleniumNetwork | None = None
 
     def __getitem__(self, name: str) -> Element:
         """Find an element by its name in your locator files: ``ui["login.submit"]``."""
@@ -840,6 +842,16 @@ class SeleniumUI:
     def page(self) -> WebDriver:
         """The same as :attr:`driver`, so ``ui.page`` works on either backend."""
         return self._driver
+
+    @property
+    def network(self) -> SeleniumNetwork:
+        """The page's network calls, through WebDriver BiDi: watch, wait for or fake them."""
+        if self._network is None:
+            from prodigyqa.ui.network import SeleniumNetwork
+
+            self._network = SeleniumNetwork(self._driver)
+            self._network._start()
+        return self._network
 
     def open(self, url: str) -> None:
         """Go to ``url`` and wait for it to load, then run the NFR checks when they're on."""

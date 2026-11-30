@@ -20,6 +20,10 @@ All notable changes are recorded here. The format follows
   with IndexedDB) and Selenium (cookies and local storage through BiDi).
   `totp("ENV_NAME")` types TOTP two-step codes from a secret in the environment
   (ADR 0024).
+- Network calls: `ui.network.fake(url, status=, json=, delay=, fail=)` answers
+  a page's calls without reaching the site, and `calls()`, `failed()` and
+  `expect()` check what the page sent. Playwright uses routes and Selenium uses
+  WebDriver BiDi, so neither needs a proxy (ADR 0025).
 - API tests: the `api` fixture is an httpx client for hand-written API tests,
   using the `[tool.prodigyqa.api]` settings (`base_url` or an in-process WSGI
   or ASGI `app`, `${NAME}` headers). Every response is checked against the
