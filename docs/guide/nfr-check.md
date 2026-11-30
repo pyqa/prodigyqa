@@ -1,3 +1,8 @@
+---
+title: "Accessibility, performance and security checks"
+description: "One command checks each page for Core Web Vitals (LCP, CLS), WCAG 2.2 AA accessibility with axe-core, security headers, cookies and HTTPS, and page errors."
+---
+
 # The NFR check
 
 `prodigyqa check` loads each page once and runs every check on that one load.

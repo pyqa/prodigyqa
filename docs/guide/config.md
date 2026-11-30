@@ -1,3 +1,8 @@
+---
+title: "Configuration in pyproject.toml"
+description: "Configure prodigyqa in pyproject.toml or prodigyqa.toml: URLs, profiles, thresholds, locator files, browsers and every check's settings."
+---
+
 # Configuration
 
 Everything has a default, so most projects need none. When you do, it lives in

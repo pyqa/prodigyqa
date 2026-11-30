@@ -2,11 +2,11 @@
 # .github/workflows/docs.yml. Preview locally: uv run --group docs zensical serve
 [project]
 site_name = "prodigyqa"
-site_description = "Check every non-functional requirement in one go."
+site_description = "Python test framework and pytest plugin: browser tests on Playwright or Selenium, plus accessibility, performance, security, API and visual checks in one report."
 site_url = "https://pyqa.github.io/prodigyqa/"
 repo_url = "https://github.com/pyqa/prodigyqa"
 repo_name = "pyqa/prodigyqa"
-edit_uri = "edit/2.0/docs/"
+edit_uri = "edit/master/docs/"
 docs_dir = "docs"
 site_dir = "site"
 
@@ -61,6 +61,8 @@ nav = [
 ]
 
 [project.theme]
+# Social cards and search-engine data on every page.
+custom_dir = "overrides"
 language = "en"
 features = [
   "content.action.edit",

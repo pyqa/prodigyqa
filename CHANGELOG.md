@@ -58,6 +58,11 @@ All notable changes are recorded here. The format follows
 - The observability and AI-cost checks no longer show as skipped and planned.
 - The `visual` check is skipped only until baselines are approved, with how to
   approve them; `planned_checks()` is gone.
+- Findability: each docs page has its own title and search description, every
+  page carries social-card and Open Graph tags, the home page describes the
+  project for search engines, and the README and package metadata say what
+  prodigyqa tests in the words people search for. README links now work on
+  PyPI too.
 
 ## [2.0.0] - 2026-11-28
 

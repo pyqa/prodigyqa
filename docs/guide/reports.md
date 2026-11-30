@@ -1,3 +1,8 @@
+---
+title: "HTML, JSON and JUnit test reports"
+description: "prodigyqa writes a self-contained HTML report, a versioned results.json and JUnit XML for CI, and explains how each verdict is decided."
+---
+
 # Reports
 
 `--qa-report=DIR` (or `prodigyqa check`) writes three files:

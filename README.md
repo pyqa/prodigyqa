@@ -1,6 +1,14 @@
 # prodigyqa
 
-[![CI](https://github.com/pyqa/prodigyqa/actions/workflows/ci.yml/badge.svg?branch=2.0)](https://github.com/pyqa/prodigyqa/actions/workflows/ci.yml)
+[![CI](https://github.com/pyqa/prodigyqa/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/pyqa/prodigyqa/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-pyqa.github.io-blue)](https://pyqa.github.io/prodigyqa/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://pyqa.github.io/prodigyqa/quickstart/)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)](https://github.com/pyqa/prodigyqa/blob/master/LICENSE)
+
+A Python test framework and pytest plugin for browser tests on Playwright or
+Selenium, with accessibility (WCAG 2.2, axe-core), Core Web Vitals, security
+header, API contract (OpenAPI), visual regression and MCP server checks in one
+report.
 
 **Check every non-functional requirement in one go.** One command loads your
 pages, runs your tests, and tells you what to fix: performance,
@@ -22,7 +30,7 @@ The report opens on what needs your attention, with a fix next to every
 problem. Nothing else to configure.
 
 > Coming from 1.x? 2.0 is a rewrite; see the
-> [migration guide](docs/migration.md).
+> [migration guide](https://pyqa.github.io/prodigyqa/migration/).
 
 ## What it does
 
@@ -70,14 +78,14 @@ problem. Nothing else to configure.
 - **Your coding agent checks its own work.** Add `prodigyqa mcp` to Claude
   Code, Cursor or VS Code and the agent can run your tests and every NFR
   check, then read what failed, with the same report you get. See
-  [coding agents](docs/guide/agents.md).
-- **Built for agents too.** `--json` prints the results; [AGENTS.md](AGENTS.md)
-  and [llms.txt](docs/llms.txt) tell coding agents how to use and change it.
+  [coding agents](https://pyqa.github.io/prodigyqa/guide/agents/).
+- **Built for agents too.** `--json` prints the results; [AGENTS.md](https://github.com/pyqa/prodigyqa/blob/master/AGENTS.md)
+  and [llms.txt](https://pyqa.github.io/prodigyqa/llms.txt) tell coding agents how to use and change it.
 
 ## Five-minute start
 
-Read the [quickstart](docs/quickstart.md), or run the
-[examples](examples/README.md):
+Read the [quickstart](https://pyqa.github.io/prodigyqa/quickstart/), or run the
+[examples](https://github.com/pyqa/prodigyqa/blob/master/examples/README.md):
 
 ```bash
 pytest examples --qa-report=prodigyqa-report
@@ -86,18 +94,18 @@ prodigyqa check --tests examples/ui
 
 ## Documentation
 
-- [Quickstart](docs/quickstart.md)
-- [Guides](docs/guide/nfr-check.md): the NFR check, browser tests, Selenium,
+- [Quickstart](https://pyqa.github.io/prodigyqa/quickstart/)
+- [Guides](https://pyqa.github.io/prodigyqa/guide/nfr-check/): the NFR check, browser tests, Selenium,
   MCP servers, APIs, project files, data, crawling, visual checks, AI cost,
   where checks run, coding agents, locator files, reports and configuration
-- [CLI and results reference](docs/reference/cli.md)
-- [Why it works this way](docs/adr/README.md): architecture decision records
+- [CLI and results reference](https://pyqa.github.io/prodigyqa/reference/cli/)
+- [Why it works this way](https://pyqa.github.io/prodigyqa/adr/): architecture decision records
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part follows the
-[code of conduct](CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](https://github.com/pyqa/prodigyqa/blob/master/CONTRIBUTING.md). Everyone taking part follows the
+[code of conduct](https://github.com/pyqa/prodigyqa/blob/master/CODE_OF_CONDUCT.md).
 
 ## License
 
-prodigyqa is licensed under the [Apache License 2.0](LICENSE).
+prodigyqa is licensed under the [Apache License 2.0](https://github.com/pyqa/prodigyqa/blob/master/LICENSE).

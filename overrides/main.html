@@ -1,0 +1,37 @@
+{#- Adds social cards and search-engine data to every docs page (zensical.toml: custom_dir). -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {%- set title = page.meta.title if page.meta and page.meta.title else (page.title | striptags if page.title and not page.is_homepage else config.site_name) %}
+  {%- set description = page.meta.description if page.meta and page.meta.description else config.site_description %}
+  {%- set image = config.site_url ~ "assets/social-card.png" %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ title | e }}">
+  <meta property="og:description" content="{{ description | e }}">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta property="og:image" content="{{ image }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="prodigyqa: Python test framework for browser, API and NFR checks">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title | e }}">
+  <meta name="twitter:description" content="{{ description | e }}">
+  <meta name="twitter:image" content="{{ image }}">
+  {%- if page.url in ("", "index.html", "./") %}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareSourceCode",
+      "name": "prodigyqa",
+      "description": {{ description | tojson }},
+      "url": {{ config.site_url | tojson }},
+      "codeRepository": {{ config.repo_url | tojson }},
+      "programmingLanguage": "Python",
+      "runtimePlatform": "Python 3.11+",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "keywords": "python test framework, pytest plugin, playwright, selenium, accessibility testing, core web vitals, security headers, api contract testing, openapi, visual regression testing, mcp server testing"
+    }
+  </script>
+  {%- endif %}
+{% endblock %}

@@ -1,3 +1,8 @@
+---
+title: "API testing with OpenAPI contract checks"
+description: "Fuzz a REST or GraphQL API from its OpenAPI or GraphQL spec, and write pytest API tests with an httpx client whose every response is checked against the spec."
+---
+
 # Testing APIs
 
 One command sends generated requests to every operation in your OpenAPI or

@@ -1,3 +1,8 @@
+---
+title: "Visual regression testing in Python"
+description: "Visual regression testing with pytest: compare screenshots with approved baselines, ignore anti-aliasing, mask changing areas and see changes drawn in red."
+---
+
 # Visual checks
 
 The visual check compares a screenshot with an approved one, the baseline, and

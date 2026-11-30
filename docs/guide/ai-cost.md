@@ -1,3 +1,8 @@
+---
+title: "Metering AI model cost in tests"
+description: "Meter every call your tests make to a model API, such as OpenAI, Anthropic or Gemini, and hold each run to a cost budget, with the total in the same report."
+---
+
 # AI cost
 
 Tests that call a model cost money on every run, and a prompt that grows or a

@@ -1,6 +1,17 @@
+---
+title: "Python test framework for UI, API and NFR checks"
+description: "A Python test framework and pytest plugin: browser tests on Playwright or Selenium, plus accessibility, performance, security, API and visual checks in one report."
+---
+
 # prodigyqa
 
 **Check every non-functional requirement in one go.**
+
+prodigyqa is a Python test framework and pytest plugin. Write browser tests on
+Playwright or Selenium, test APIs against their OpenAPI spec, compare
+screenshots with approved baselines, and check every page for accessibility
+(WCAG 2.2 AA with axe-core), Core Web Vitals and security headers, all in one
+report.
 
 ```bash
 pip install 'prodigyqa[ui]' && playwright install chromium

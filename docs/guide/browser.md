@@ -1,3 +1,8 @@
+---
+title: "Browser tests with pytest and Playwright"
+description: "Write readable browser tests in Python with the prodigyqa ui fixture: find elements by role, label or test id, with automatic waits on Playwright."
+---
+
 # Browser tests
 
 The `ui` fixture is a Playwright page with friendlier locators. It needs
