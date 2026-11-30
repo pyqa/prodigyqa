@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import stat
 from pathlib import Path
 from types import SimpleNamespace
@@ -226,8 +227,9 @@ def test_the_first_caller_signs_in_and_everyone_else_reads_the_file(tmp_path: Pa
     assert len(calls) == 1
     saved = folder / "admin.json"
     assert json.loads(saved.read_text("utf-8")) == STATE
-    assert stat.S_IMODE(saved.stat().st_mode) == 0o600
-    assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+    if os.name != "nt":  # Windows has no owner-only file modes
+        assert stat.S_IMODE(saved.stat().st_mode) == 0o600
+        assert stat.S_IMODE(folder.stat().st_mode) == 0o700
     assert not (folder / "admin.lock").exists()
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import faulthandler
 from collections.abc import Iterator
 from typing import Any
 
@@ -9,6 +10,14 @@ import pytest
 
 from prodigyqa.ui import UI
 from prodigyqa.ui.selenium import SeleniumUI
+
+
+@pytest.fixture(autouse=True)
+def _no_hang() -> Iterator[None]:
+    """A test stuck in the browser dumps every thread's stack and ends the run."""
+    faulthandler.dump_traceback_later(60, exit=True)
+    yield
+    faulthandler.cancel_dump_traceback_later()
 
 
 @pytest.fixture(params=["playwright", "selenium"])
