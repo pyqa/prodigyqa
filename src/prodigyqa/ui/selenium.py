@@ -24,6 +24,7 @@ import re
 import string
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from prodigyqa.config import SeleniumConfig
@@ -33,6 +34,10 @@ from prodigyqa.ui.repository import Locators
 if TYPE_CHECKING:
     from selenium.webdriver.remote.webdriver import WebDriver
     from selenium.webdriver.remote.webelement import WebElement
+
+    from prodigyqa.files import File
+    from prodigyqa.ui.downloads import Trigger
+    from prodigyqa.ui.network import SeleniumNetwork
 
 __all__ = [
     "INSTALL_HINT",
@@ -67,11 +72,51 @@ def _remote_url(url: str) -> str:
         raise ElementError(msg) from None
 
 
-def start_driver(settings: SeleniumConfig) -> WebDriver:
+_SAVE_WITHOUT_ASKING = ",".join(
+    [
+        "application/pdf",
+        "application/octet-stream",
+        "application/zip",
+        "application/json",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        "text/csv",
+        "text/plain",
+    ]
+)
+
+
+def _save_downloads(options: Any, browser: str, downloads: Path) -> None:
+    """Save every download in ``downloads`` without asking, PDFs included."""
+    if browser == "firefox":
+        options.set_preference("browser.download.folderList", 2)
+        options.set_preference("browser.download.dir", str(downloads))
+        options.set_preference("browser.download.useDownloadDir", True)
+        options.set_preference("browser.download.manager.showWhenStarting", False)
+        options.set_preference("browser.helperApps.neverAsk.saveToDisk", _SAVE_WITHOUT_ASKING)
+        options.set_preference("pdfjs.disabled", True)
+        return
+    options.add_experimental_option(
+        "prefs",
+        {
+            "download.default_directory": str(downloads),
+            "download.prompt_for_download": False,
+            "download.directory_upgrade": True,
+            "plugins.always_open_pdf_externally": True,
+        },
+    )
+
+
+def start_driver(settings: SeleniumConfig, *, downloads: Path | None = None) -> WebDriver:
     """Start the browser ``settings`` describe, with WebDriver BiDi on.
 
     BiDi is what lets the NFR checks see the page's requests and console, as
     they do on Playwright. Selenium Manager finds or downloads the driver.
+
+    Args:
+        settings: ``[tool.prodigyqa.selenium]``.
+        downloads: The folder to save downloads in, for ``ui.download()``. On a
+            Selenium Grid, the Grid keeps them and ``ui.download()`` fetches them.
     """
     from selenium import webdriver
 
@@ -90,6 +135,12 @@ def start_driver(settings: SeleniumConfig) -> WebDriver:
             if settings.headless:
                 options.add_argument("--headless=new")
     options.enable_bidi = True
+    if downloads is not None:
+        if settings.remote_url:
+            options.enable_downloads = True
+        else:
+            downloads.mkdir(parents=True, exist_ok=True)
+            _save_downloads(options, settings.browser, downloads)
     if settings.remote_url:
         return webdriver.Remote(command_executor=_remote_url(settings.remote_url), options=options)
     match settings.browser:
@@ -764,11 +815,14 @@ class SeleniumUI:
         timeout_s: float = 10.0,
         on_visit: SeleniumVisitHook | None = None,
         locators: Mapping[str, LocatorSpec] | None = None,
+        downloads: Path | None = None,
     ) -> None:
         self._driver = driver
         self.timeout_s = timeout_s
         self._on_visit = on_visit
         self._locators: Mapping[str, LocatorSpec] = locators if locators is not None else Locators()
+        self._downloads = downloads
+        self._network: SeleniumNetwork | None = None
 
     def __getitem__(self, name: str) -> Element:
         """Find an element by its name in your locator files: ``ui["login.submit"]``."""
@@ -789,9 +843,20 @@ class SeleniumUI:
         """The same as :attr:`driver`, so ``ui.page`` works on either backend."""
         return self._driver
 
+    @property
+    def network(self) -> SeleniumNetwork:
+        """The page's network calls, through WebDriver BiDi: watch, wait for or fake them."""
+        if self._network is None:
+            from prodigyqa.ui.network import SeleniumNetwork
+
+            self._network = SeleniumNetwork(self._driver)
+            self._network._start()
+        return self._network
+
     def open(self, url: str) -> None:
         """Go to ``url`` and wait for it to load, then run the NFR checks when they're on."""
-        self._driver.get(url)
+        if self._network is None or not self._network._open(url):
+            self._driver.get(url)
         if self._on_visit is not None:
             self._on_visit(self._driver)
 
@@ -829,3 +894,50 @@ class SeleniumUI:
         if isinstance(target, Element):
             return Expect(target, self.timeout_s)
         return PageExpect(target, self.timeout_s)
+
+    def download(self, trigger: Trigger, *, timeout: float | None = None) -> File:
+        """Click ``trigger`` (or call it), wait for the file it downloads, and return it.
+
+        Args:
+            trigger: The element that starts the download, or a function that does.
+            timeout: Seconds to wait for the download to finish (default 30).
+
+        Returns:
+            The saved file, ready to check: ``ui.download(link).expect_type("pdf")``.
+        """
+        from prodigyqa.files import File
+        from prodigyqa.ui.downloads import (
+            DOWNLOAD_TIMEOUT_S,
+            DownloadError,
+            folder,
+            start,
+            wait_for_new,
+        )
+
+        limit = DOWNLOAD_TIMEOUT_S if timeout is None else timeout
+        driver = self._driver
+        if "se:downloadsEnabled" in (driver.capabilities or {}):  # files stay on the Grid
+
+            def on_grid() -> dict[str, int]:
+                return dict.fromkeys(driver.get_downloadable_files(), 0)
+
+            before = set(on_grid())
+            start(trigger)
+            name = wait_for_new(on_grid, before, limit)
+            target = folder(self._downloads)
+            driver.download_file(name, str(target))
+            return File(target / name)
+        downloads = self._downloads
+        if downloads is None:
+            msg = (
+                "This browser wasn't started with a download folder. Use the ui fixture, "
+                "or start_driver(settings, downloads=path) and SeleniumUI(..., downloads=path)."
+            )
+            raise DownloadError(msg)
+
+        def on_disk() -> dict[str, int]:
+            return {p.name: p.stat().st_size for p in downloads.iterdir() if p.is_file()}
+
+        before = set(on_disk())
+        start(trigger)
+        return File(downloads / wait_for_new(on_disk, before, limit))

@@ -16,6 +16,7 @@ Use it through the ``ui`` pytest fixture:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from prodigyqa.ui.locators import LocatorSpec, build_spec, from_legacy
@@ -23,6 +24,10 @@ from prodigyqa.ui.repository import LocatorFileError, LocatorNotFoundError, Loca
 
 if TYPE_CHECKING:
     from playwright.sync_api import Locator, Page, Response
+
+    from prodigyqa.files import File
+    from prodigyqa.ui.downloads import Trigger
+    from prodigyqa.ui.network import PlaywrightNetwork
 
 __all__ = [
     "UI",
@@ -72,10 +77,13 @@ class UI:
         *,
         on_visit: VisitHook | None = None,
         locators: Mapping[str, LocatorSpec] | None = None,
+        downloads: Path | None = None,
     ) -> None:
         self._page = page
         self._on_visit = on_visit
         self._locators: Mapping[str, LocatorSpec] = locators if locators is not None else Locators()
+        self._downloads = downloads
+        self._network: PlaywrightNetwork | None = None
 
     def __getitem__(self, name: str) -> Locator:
         """Find an element by its name in your locator files: ``ui["login.submit"]``.
@@ -94,6 +102,23 @@ class UI:
     def page(self) -> Page:
         """The underlying Playwright ``Page``."""
         return self._page
+
+    @property
+    def network(self) -> PlaywrightNetwork:
+        """The page's network calls: watch them, wait for one, or fake the answers.
+
+        .. code-block:: python
+
+            ui.network.fake("/api/items", status=503)
+            ui.open("https://shop.example/items")
+            ui.expect(ui.find(text="Try again later")).to_be_visible()
+        """
+        if self._network is None:
+            from prodigyqa.ui.network import PlaywrightNetwork
+
+            self._network = PlaywrightNetwork(self._page)
+            self._network._start()
+        return self._network
 
     def open(self, url: str, *, wait_until: str = "load") -> Response | None:
         """Go to ``url`` and wait for it to load.
@@ -157,3 +182,22 @@ class UI:
         from playwright.sync_api import expect
 
         return expect(locator)
+
+    def download(self, trigger: Trigger, *, timeout: float | None = None) -> File:
+        """Click ``trigger`` (or call it), wait for the file it downloads, and return it.
+
+        .. code-block:: python
+
+            invoice = ui.download(ui.find(role="link", name="Download invoice"))
+            invoice.expect_type("pdf").expect_text("Total 99.50")
+
+        Args:
+            trigger: The element that starts the download, or a function that does.
+            timeout: Seconds to wait for the download to start (default 30).
+
+        Returns:
+            The saved :class:`~prodigyqa.files.File`, in the test's own folder.
+        """
+        from prodigyqa.ui.downloads import playwright_download
+
+        return playwright_download(self._page, trigger, self._downloads, timeout)

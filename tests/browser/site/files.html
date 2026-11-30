@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Exports</title>
+</head>
+<body>
+  <main>
+    <h1>Exports</h1>
+    <p><a href="/files/invoice-1042.pdf" download>Download invoice</a></p>
+    <p><a href="/files/orders.csv" download="orders-2026-11.csv">Export orders</a></p>
+    <p><button type="button" id="report">Build report</button></p>
+  </main>
+  <script>
+    document.getElementById("report").addEventListener("click", () => {
+      const rows = "region,total\nnorth,10\nsouth,20\n";
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([rows], { type: "text/csv" }));
+      link.download = "report.csv";
+      document.body.append(link);
+      link.click();
+      link.remove();
+    });
+  </script>
+</body>
+</html>

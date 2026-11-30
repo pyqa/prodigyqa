@@ -33,6 +33,9 @@ they change it.
 | [0020](0020-cli-through-executors.md) | Let `prodigyqa check` run through an executor, with Docker built in | Accepted |
 | [0021](0021-visual-check.md) | Check how pages look against approved baselines, with pixelmatch's algorithm in numpy | Accepted |
 | [0022](0022-api-fixture.md) | Hand-written API tests on httpx, checked against the spec | Accepted |
+| [0023](0023-file-checks.md) | Check downloads by their content, and read PDFs with pypdf | Accepted |
+| [0024](0024-sign-in-once.md) | Sign in once per run, shared by every worker, with TOTP in the standard library | Accepted |
+| [0025](0025-network-fakes.md) | Fake and watch network calls with each backend's own interception | Accepted |
 
 ## Writing a new record
 

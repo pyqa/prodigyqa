@@ -106,3 +106,22 @@ def test_the_visual_check_on_selenium(tmp_path: Path, site_url: str) -> None:
         shots = PageShots(VisualConfig(), tmp_path, update=update)
         results = check_urls([url], selenium=_CHROME, shots=shots)
         assert next(c for c in results if c.name == "visual").status is Status.PASSED
+
+
+def test_downloads_on_selenium(tmp_path: Path, site_url: str) -> None:
+    from prodigyqa.data import assert_same
+
+    _need_chrome()
+    downloads = tmp_path / "downloads"
+    driver = start_driver(SeleniumConfig(), downloads=downloads)
+    try:
+        sel = SeleniumUI(driver, timeout_s=5, downloads=downloads)
+        sel.open(f"{site_url}/files.html")
+        invoice = sel.download(sel.find(role="link", name="Download invoice"))
+        invoice.expect_type("pdf").expect_pages(2).expect_text("Total 99.50", page=1)
+        export = sel.download(sel.find(role="link", name="Export orders"))
+        assert_same(Path(__file__).parent / "site/files/orders.csv", export, key="order_id")
+        report = sel.download(sel.find(role="button", name="Build report"))
+        report.expect_name("report.csv").expect_text("north,10")
+    finally:
+        driver.quit()

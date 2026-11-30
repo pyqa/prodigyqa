@@ -21,6 +21,9 @@ nav = [
     { "APIs" = "guide/api.md" },
     { "Project files" = "guide/code.md" },
     { "Data" = "guide/data.md" },
+    { "Downloads and files" = "guide/files.md" },
+    { "Signing in" = "guide/sign-in.md" },
+    { "Network calls" = "guide/network.md" },
     { "Crawling a site" = "guide/crawl.md" },
     { "Visual checks" = "guide/visual.md" },
     { "AI cost" = "guide/ai-cost.md" },
@@ -57,6 +60,10 @@ nav = [
     { "0019 Selenium backend" = "adr/0019-selenium-backend.md" },
     { "0020 CLI through executors" = "adr/0020-cli-through-executors.md" },
     { "0021 Visual check" = "adr/0021-visual-check.md" },
+    { "0022 API fixture" = "adr/0022-api-fixture.md" },
+    { "0023 File checks" = "adr/0023-file-checks.md" },
+    { "0024 Sign in once" = "adr/0024-sign-in-once.md" },
+    { "0025 Network fakes" = "adr/0025-network-fakes.md" },
   ] },
 ]
 

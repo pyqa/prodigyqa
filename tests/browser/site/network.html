@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Items</title>
+</head>
+<body>
+  <main>
+    <h1>Items</h1>
+    <p id="state" role="status">Loading</p>
+    <ul id="items"></ul>
+    <button type="button" id="save">Save</button>
+  </main>
+  <script>
+    const state = document.getElementById("state");
+    async function load() {
+      try {
+        const response = await fetch("api/items.json");
+        if (!response.ok) throw new Error(String(response.status));
+        const items = await response.json();
+        document.getElementById("items").innerHTML =
+          items.map((item) => `<li>${item.name}</li>`).join("");
+        state.textContent = `${items.length} items`;
+      } catch (error) {
+        state.textContent = "Try again later";
+      }
+    }
+    document.getElementById("save").addEventListener("click", () => {
+      fetch("api/items.json", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Pad" }),
+      }).then((response) => {
+        state.textContent = response.ok ? "Saved" : "Not saved";
+      });
+    });
+    load();
+  </script>
+</body>
+</html>
